@@ -20,8 +20,6 @@ Una vez validadas las versiones base, se implementan variantes paralelas y se mi
 | Folded | Reutiliza recursos en el tiempo | Menor área |
 | Paralelo | Replica unidades de cálculo | Mayor throughput |
 
-## Estrategias de bajo consumo
-
 ## Estrategias de bajo consumo y síntesis
 
 Responsable: Luka (tarea 3.4). Base teórica: Módulo 10 (Diseño Low Power).
