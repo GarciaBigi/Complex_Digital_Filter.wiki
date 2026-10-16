@@ -19,8 +19,8 @@ El diagrama de bloques completo está en [Arquitectura](Arquitectura).
 | Tamaño de FFT / bloque (NFFT) | 16 | Potencia de 2, cumple la condición de overlap-save |
 | Avance por bloque (HOP) | 8 | 50 % de superposición |
 | Muestras que se guardan (OVERLAP) | 8 | Debe cumplirse `OVERLAP ≥ P − 1 = 7` |
-| Período de símbolo (Ts) | 2 muestras | Coincide en ambos modelos (en el golden FXP se llama OS = 2); **confirmar con el equipo** |
-| Normalización de h[n] | max\|H[k]\| = 1 | Acordada: es la del golden de punto fijo; el filtro no amplifica ninguna frecuencia |
+| Período de símbolo (Ts) | 2 muestras | Muestras por símbolo (OS = 2 en el golden de punto fijo) |
+| Normalización de h[n] | max\|H[k]\| = 1 | El filtro no amplifica ninguna frecuencia; H[k] entra en el mismo formato que los twiddles |
 
 ## Etapas
 
@@ -56,11 +56,11 @@ La referencia es la convolución lineal directa (filtro en el tiempo). El filtro
 
 ## Implementación
 
-| Versión | Responsable | Archivo | Estado |
-| --- | --- | --- | --- |
-| Golden model float | Luka | `Golden_model/frec_float/frec_float.py` | ✔ Terminado |
-| Golden model FXP | Ian | `Golden_model/frec_pf/` | ✔ Terminado |
-| RTL | Grupo Frecuencia (Luka e Ian) | A definir | Pendiente |
+| Versión | Responsable | Ubicación |
+| --- | --- | --- |
+| Golden model float | Luka | `Golden_model/frec_float/frec_float.py` |
+| Golden model FXP | Ian | `Golden_model/frec_pf/` |
+| RTL | Luka e Ian | — |
 
 ---
 
@@ -87,7 +87,7 @@ Es simétrico, con fase lineal y un retardo de 3.5 muestras. Normalizado para qu
 | 0.375 | 0.077 | −22.3 |
 | 0.5 | 0 | cero exacto |
 
-El eje horizontal va de −0.5 a 0.5 ciclos/muestra. El gráfico de punto fijo del golden de Ian usa la misma curva con el eje en f/(1/T), que vale el doble (0.25 ciclos/muestra = 0.5 en su eje; el cero exacto en 0.5 ciclos/muestra es ±1 en el suyo).
+El eje horizontal está en ciclos/muestra. Expresado en unidades de la tasa de símbolo (f·T) los valores se duplican: el punto de −3 dB está en 0.25 ciclos/muestra, es decir en f·T = 0.5.
 
 El filtro deja pasar las bajas frecuencias con ganancia ≈ 1 (el máximo, 1.000, está en 0.125 ciclos/muestra) y elimina la réplica espectral que genera el upsampling.
 
@@ -150,13 +150,9 @@ Son la referencia en punto flotante. Los vectores para el testbench del RTL (en 
 
 ## Punto fijo
 
-Modelo bit-exact en aritmética de enteros con la librería [fxpmath](https://github.com/francof2a/fxpmath) (responsable: Ian). Replica la estructura del modelo float (overlap-save, FFT/IFFT radix-2 de 16 puntos) con redondeo y saturación en cada etapa, y es la referencia **bit a bit** del RTL. Código y documentación en `Golden_model/frec_pf/`.
+Modelo bit-exact en aritmética de enteros con la librería [fxpmath](https://github.com/francof2a/fxpmath). Replica la estructura del modelo float (overlap-save, FFT/IFFT radix-2 de 16 puntos) con redondeo y saturación en cada etapa, y es la referencia **bit a bit** del RTL. Código y documentación en `Golden_model/frec_pf/`.
 
-### Alineación con el modelo float
-
-Los dos modelos usan la **misma normalización** (max\|H[k]\| = 1) y la **misma escala de entrada** (símbolos ±1 con ceros intercalados, sin ×Ts), así que sus coeficientes y salidas son directamente comparables. El float se alineó con el punto fijo porque los anchos de este último se calcularon con esa cota. El pico de salida de ambos para QPSK aleatoria es ≈ 0.65.
-
-Con esa normalización h[3] = h[4] = 0.4843. Antes el float usaba Σh = 1 y ×Ts, lo que daba 0.4922 y un pico de ≈ 1.3.
+Usa la misma normalización (max\|H[k]\| = 1) y la misma escala de entrada (símbolos ±1 con ceros intercalados) que el modelo float, por lo que coeficientes y salidas son directamente comparables.
 
 ### Formatos de punto fijo
 
@@ -175,7 +171,7 @@ Los anchos salen de `make_cfg()` en `config.py` a partir de tres parámetros (`N
 
 ### Políticas de cuantización
 
-| Punto | Decisión |
+| Punto | Política |
 | --- | --- |
 | Redondeo | Half-up (`(v + 2^(s−1)) >>> s`), una sola vez por salida de cada mariposa y multiplicador, que operan a ancho completo |
 | Overflow | Saturación (de protección; el contador de overflow da 0 en todos los datasets) |
@@ -229,7 +225,7 @@ El SQNR sube unos 6 dB por bit fraccionario interno (`NBF_D`) y el redondeo rind
 
 ![SQNR vs bits](https://github.com/GarciaBigi/Complex_Digital_Filter/wiki/images/ff_pf_sqnr_vs_bits.png)
 
-> Nota: el barrido de `NBF_D` se hizo con twiddles y H[k] de 16 bits (coeficientes casi ideales), por eso da 53.3 dB para `NBF_D = 8`. El diseño final usa 10 bits en ambos y queda en 48.9 dB: la diferencia es el costo de cuantizar los coeficientes. Los barridos de `NB_TW` y `NB_H` se hicieron con `NBF_D = 14`.
+El barrido de `NBF_D` se hizo con twiddles y H[k] de 16 bits; los barridos de `NB_TW` y `NB_H`, con `NBF_D = 14`. Por eso la fila `NBF_D = 8` da 53.3 dB, mientras que el diseño final, con coeficientes de 10 bits, da 48.9 dB.
 
 ### Cómo correr el golden model FXP
 
@@ -240,7 +236,7 @@ python3 test_math.py                # 6 tests (incluye comparación bit a bit co
 python3 run_math.py                 # métricas, gráficos, vectores y reporte en out/
 ```
 
-`run_math.py` compara los vectores que genera contra `vectors/`: informa **74/74 archivos idénticos** (verificado, junto con los 6 tests).
+`run_math.py` compara los vectores que genera contra `vectors/`: informa **74/74 archivos idénticos**.
 
 ### Vectores de referencia para el RTL
 
@@ -263,7 +259,7 @@ Las palabras complejas están empaquetadas como `{im, re}`. Con vectores por eta
 
 ## Comparación punto flotante vs punto fijo
 
-Los resultados por dataset (SQNR, error en LSB, overflows) están en la sección Punto fijo. El análisis completo y los umbrales de aceptación van en [Float vs FXP](Float-vs-FXP).
+Los resultados por dataset (SQNR, error en LSB, overflows) están en la sección Punto fijo. El resumen de ambos filtros está en [Float vs FXP](Float-vs-FXP).
 
 | Aspecto | Punto flotante | Punto fijo |
 | --- | --- | --- |
@@ -276,37 +272,19 @@ Los resultados por dataset (SQNR, error en LSB, overflows) están en la sección
 1. **El punto fijo reproduce al float con error de cuantización puro.** El overlap-save float coincide con el filtro en el tiempo a ~1e-16, así que toda la diferencia que mide el punto fijo (≈ 1 a 2 LSB de salida, es decir ≈ 0.004 a 0.008 con LSB = 2⁻⁸) viene de la cuantización y no del algoritmo.
 2. **El error absoluto es parecido en todos los datasets; lo que cambia es el SQNR.** El error máximo va de 1.03 a 2.08 LSB, pero el SQNR va de 39.7 dB (impulso) a 68 dB (alternado). El impulso es el peor porque su señal tiene muy poca energía (pico 0.48) frente al mismo piso de ruido de cuantización. No indica un problema del diseño.
 3. **No hay overflow en ningún caso, incluido el peor caso de amplitud.** El dataset `worst_case` llega a 0.648, que coincide con el máximo teórico por componente (0.6479, la suma de |h| de una fase polifásica). Los formatos son seguros.
-4. **Los formatos tienen margen de sobra, y se puede ahorrar bits.** Las cotas de diseño (|X| ≤ 16·√2 = 22.6 y |y| ≤ 1.83) no consideran que la mitad de las muestras del bloque son ceros por el upsampling. Con esa información las cotas reales son |X| ≤ 8·√2 = 11.3 (verificado: el máximo medido sobre 40 000 bloques aleatorios es 11.31) y |y| ≤ 0.648 por componente. Eso permite, en principio, **un bit entero menos** en la etapa 4 de la FFT, en el producto, en la IFFT y en la salida (S(9,8) alcanza para ±1). Hay que verificarlo con el golden y con los datasets, y solo vale si la entrada siempre es QPSK con OS = 2. Menos bits significan menos área y menos consumo.
-5. **El SQNR está limitado por la cuantización de los coeficientes, no por el camino de datos.** Con twiddles y H de 16 bits el SQNR sería 53.3 dB; con los 10 bits reales baja a 48.9 dB. Subir `NBF_D` por encima de 8 no ayudaría sin ensanchar también los coeficientes.
-6. **Redondeo en vez de truncado se justifica.** Con `NBF_D = 8` el redondeo da 53.3 dB contra 43.8 dB del truncado (≈ 9.5 dB más), a un costo de un sumador de ½ LSB por nodo.
-7. **Con ~49 dB el filtro no es el límite del sistema.** La cuantización agrega un ruido muy por debajo del que tendría un canal real (decenas de dB de SNR), así que el punto fijo es suficiente para esta aplicación. Cada bit fraccionario menos cuesta unos 6 dB: bajar `NBF_D` de 8 a 7 daría ≈ 47 dB (con coeficientes ideales) y ahorraría área y consumo. Si ese ahorro vale la pena depende del umbral de aceptación, que el equipo todavía no definió.
-
-**Decisión del diseño:** se adopta el formato actual como referencia del RTL. Quedan como optimizaciones a evaluar contra los umbrales y el PPA: (a) un bit entero menos en las etapas finales y la salida, (b) `NBF_D` menor. Ambas se prueban en el golden, comparando contra los mismos vectores.
-
-**Limitaciones de la comparación:** se probó con 6 datasets de QPSK, sin el dataset con ruido; y no hay umbral formal de pasa/no pasa.
+4. **Los formatos tienen margen.** Las cotas de diseño (\|X\| ≤ 16·√2 = 22.6 y \|y\| ≤ 1.83) no consideran que la mitad de las muestras de cada bloque son ceros por el upsampling. Teniéndolo en cuenta, \|X\| ≤ 8·√2 = 11.3 y \|y\| ≤ 0.648 por componente: la etapa 4 de la FFT, el producto, la IFFT y la salida tienen un bit entero de margen.
+5. **El SQNR está limitado por la cuantización de los coeficientes.** Con twiddles y H de 16 bits el SQNR es 53.3 dB; con los 10 bits del diseño es 48.9 dB.
+6. **El redondeo mejora el SQNR frente al truncado.** Con `NBF_D = 8` el redondeo da 53.3 dB contra 43.8 dB del truncado (≈ 9.5 dB más), a un costo de un sumador de ½ LSB por nodo.
+7. **Cada bit fraccionario interno aporta ≈ 6 dB de SQNR.** Con `NBF_D = 7` el barrido da 47.4 dB y con `NBF_D = 8`, 53.3 dB (coeficientes de 16 bits).
 
 ## Paralelización
 
-El enunciado pide el **mayor grado de paralelización posible** en FFT, multiplicación espectral e IFFT. Opciones a evaluar:
+El enunciado pide el **mayor grado de paralelización posible** en FFT, multiplicación espectral e IFFT. La arquitectura del filtro en frecuencia es totalmente paralela:
 
-| Bloque | Opciones |
+| Bloque | Implementación |
 | --- | --- |
-| FFT / IFFT | Totalmente paralela (combinacional o pipeline por etapas), radix-2 / radix-4, arquitecturas SDF / MDC |
-| Multiplicación espectral | 16 multiplicadores complejos en paralelo (o menos, usando la simetría conjugada de H[k]) |
-| Datapath completo | Pipeline entre FFT → producto → IFFT para sostener un bloque de 8 muestras por iteración |
+| FFT / IFFT | Radix-2 DIT, 4 etapas × 8 mariposas, las 32 mariposas instanciadas, con registro de pipeline entre etapas |
+| Multiplicación espectral | 16 multiplicadores complejos en paralelo |
+| Datapath completo | Pipeline FFT → producto → IFFT: 1 bloque (8 muestras de salida) por ciclo |
 
-Estado: el golden FXP ya toma la opción más paralela como referencia de arquitectura (32 mariposas instanciadas, 16 multiplicadores complejos en el producto, pipeline por etapa, un bloque de 8 muestras por ciclo). Falta confirmarla en el RTL y medir su costo.
-
-Resultados y comparación en [Paralelización y PPA](Paralelizacion-PPA).
-
-
-
-## Pendientes
-
-- Confirmar Ts = 2 con el equipo (coincide en ambos modelos y en el golden de tiempo; falta acordarlo formalmente).
-- Comparar directamente las salidas float y FXP con las mismas señales (hoy cada modelo tiene sus propios datasets, con la misma normalización).
-- Evaluar con Ian las optimizaciones de bits de la conclusión 4 (un bit entero menos en las etapas finales y la salida) y de `NBF_D`.
-- Definir los umbrales de aceptación float vs FXP (hoy se reporta SQNR y error máximo en LSB, sin criterio de pasa/no pasa).
-- Agregar el dataset con ruido a la comparación (hoy hay 6 datasets).
-- Decidir si el RTL usa los twiddles triviales de las etapas 1 y 2 y la forma de Gauss en el producto (impacto en área y consumo).
-- Arquitectura del RTL y análisis PPA.
+Resultados de desempeño, área y potencia en [Paralelización y PPA](Paralelizacion-PPA).

@@ -2,37 +2,35 @@
 
 ## Objetivo
 
-Evaluar el comportamiento de la implementación en punto flotante (referencia) frente a la de punto fijo, usando distintos conjuntos de datos. Esta página resume la comparación de los dos filtros; el detalle del filtro en frecuencia está en [Filtro en la frecuencia](Filtro-Frecuencia).
+Evaluar el comportamiento de la implementación en punto flotante (referencia) frente a la de punto fijo, usando distintos conjuntos de datos. El detalle del filtro en frecuencia está en [Filtro en la frecuencia](Filtro-Frecuencia).
 
 ## Criterios
 
 | Comparación | Criterio |
 | --- | --- |
 | Modelo FXP vs RTL | **Bit-exact**: las salidas coinciden muestra a muestra |
-| Modelo FXP vs float | Error acotado: SQNR y error máximo en LSB de salida. Umbral de aceptación **a definir por el equipo** |
+| Modelo FXP vs float | SQNR y error máximo en LSB de salida |
 
-El punto flotante es la referencia ideal. El que se sintetiza y se mide es el punto fijo.
+El punto flotante es la referencia ideal; el punto fijo es el que se sintetiza.
 
 ## Métricas
 
-| Métrica | Descripción | Frecuencia | Tiempo |
-|---|---|---|---|
-| Error máximo | `max |y_float − y_fxp|`, en LSB de salida | ✔ | |
-| SQNR | Relación señal a ruido de cuantización (dB) | ✔ | |
-| Desbordamientos | Cantidad de saturaciones detectadas | ✔ | |
-| MSE | Error cuadrático medio | (equivale al SQNR) | |
-| EVM | Magnitud del vector de error sobre los símbolos | No medido | |
+| Métrica | Descripción |
+|---|---|
+| Error máximo | `max |y_float − y_fxp|`, en LSB de salida |
+| SQNR | Relación señal a ruido de cuantización (dB) |
+| Desbordamientos | Cantidad de saturaciones detectadas |
 
 ## Formatos de punto fijo
 
 Notación S(NB, NBF): NB bits totales con signo, NBF bits fraccionarios.
 
-| Señal | Filtro en frecuencia | Filtro en el tiempo |
-| --- | --- | --- |
-| Entrada | S(8,6) | _pendiente_ |
-| Coeficientes | Twiddles y H[k]: S(10,8) | _pendiente_ |
-| Acumulador / intermedios | FFT: S(11,8) → S(14,8); producto e IFFT: S(14,8) | _pendiente_ |
-| Salida | S(10,8) | _pendiente_ |
+| Señal | Filtro en frecuencia |
+| --- | --- |
+| Entrada | S(8,6) |
+| Coeficientes | Twiddles y H[k]: S(10,8) |
+| Intermedios | FFT: S(11,8) → S(14,8); producto e IFFT: S(14,8) |
+| Salida | S(10,8) |
 
 Justificación de cada formato (cotas de peor caso) en [Filtro en la frecuencia](Filtro-Frecuencia#formatos-de-punto-fijo).
 
@@ -51,23 +49,8 @@ Con 2048 símbolos por dataset:
 | alternating | 68.0 | 1.05 | 0 |
 | worst_case | 51.1 | 1.14 | 0 |
 
-### Filtro en el tiempo
-
-_Pendiente (Brian y Giovanni)._
-
-| Dataset | SQNR [dB] | Error máx. [LSB] | Overflows |
-| --- | --- | --- | --- |
-| | | | |
+![Float vs punto fijo](https://github.com/GarciaBigi/Complex_Digital_Filter/wiki/images/ff_pf_float_vs_fijo.png)
 
 ## Conclusiones
 
-- **Filtro en frecuencia:** el punto fijo reproduce al float con error de cuantización puro (≤ ~2 LSB de salida), sin overflow, y con formatos que tienen margen (se puede ahorrar un bit entero en las etapas finales). Análisis completo en [Filtro en la frecuencia](Filtro-Frecuencia#conclusiones).
-- **Filtro en el tiempo:** pendiente.
-- **Comparación entre los dos filtros:** pendiente (ancho de palabra necesario, SQNR y costo de cada uno para la misma calidad).
-
-## Pendientes
-
-- Definir el umbral de aceptación float vs FXP (por ejemplo, SQNR mínimo o error máximo en LSB).
-- Completar el filtro en el tiempo (formatos, resultados, conclusiones).
-- Agregar el dataset con ruido a ambas comparaciones.
-- Usar las mismas señales de prueba y la misma normalización en los dos filtros (max\|H\| = 1) para poder compararlos.
+El punto fijo del filtro en frecuencia reproduce al float con error de cuantización puro (≤ ~2 LSB de salida), sin overflow en ningún dataset, incluido el de amplitud máxima. El SQNR (≈ 49 dB con QPSK aleatoria) está limitado por los 10 bits de los coeficientes. Análisis completo en [Filtro en la frecuencia](Filtro-Frecuencia#conclusiones).

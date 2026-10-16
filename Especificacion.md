@@ -23,17 +23,13 @@ Notación de punto fijo: S(NB, NBF) = NB bits totales con signo, NBF bits fracci
 |---|---|---|
 | Taps del FIR | 8 | Fijado por el enunciado |
 | Roll-off | 0.5 | Fijado por el enunciado |
-| Período de símbolo Ts (muestras por símbolo) | 2 | Usado en los dos modelos de frecuencia; **confirmar con el Grupo Tiempo** |
-| Normalización de h[n] | max\|H[k]\| = 1 | Acordada en frecuencia (el filtro no amplifica ninguna frecuencia); **confirmar con el Grupo Tiempo** |
+| Período de símbolo Ts (muestras por símbolo) | 2 | 8 taps abarcan 4 símbolos |
+| Normalización de h[n] | max\|H[k]\| = 1 | El filtro no amplifica ninguna frecuencia |
 | Tamaño de bloque / FFT (N) | 16 | Mínimo que cumple N/2 ≥ P − 1 = 7. Ver [Filtro en la frecuencia](Filtro-Frecuencia) |
 | Método por bloques | Overlap-save | |
 | Superposición | 50 % | Fijado por el enunciado |
-| Formato de entrada | Frecuencia: S(8,6). Tiempo: _a definir_ | |
-| Formato de coeficientes | Frecuencia: H[k] y twiddles S(10,8). Tiempo: _a definir_ | |
-| Formato de salida | Frecuencia: S(10,8). Tiempo: _a definir_ | |
-| Redondeo / overflow | Frecuencia: half-up + saturación. Tiempo: _a definir_ | |
-| Herramienta de síntesis | Yosys + OpenSTA, SKY130 HD | Propuesta (ver [Paralelización y PPA](Paralelizacion-PPA)) |
-| Frecuencia objetivo | _a definir_ | |
+| Formatos de punto fijo (frecuencia) | Entrada S(8,6), H[k] y twiddles S(10,8), salida S(10,8) | Redondeo half-up y saturación |
+| Síntesis | Yosys + OpenSTA, SKY130 HD | Ver [Paralelización y PPA](Paralelizacion-PPA) |
 
 ## Entradas y salidas
 

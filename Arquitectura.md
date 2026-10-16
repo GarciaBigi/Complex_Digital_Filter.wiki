@@ -36,7 +36,7 @@ flowchart LR
     CMP --> UART["Interfaz serie<br/>(UART)"]
 ```
 
-Diagrama tomado de la documentación del golden en punto fijo (`Golden_model/frec_pf/docs/arquitectura.md`). La interfaz serie todavía no está definida (ver [Interfaz serie](Interfaz-Serie)).
+Diagrama tomado de la documentación del golden en punto fijo (`Golden_model/frec_pf/docs/arquitectura.md`).
 
 ## Detalle del filtro en frecuencia
 
@@ -50,7 +50,7 @@ El diagrama con los formatos de punto fijo de cada etapa está en [Filtro en la 
 Símbolos QPSK (±1 ± j) con semilla fija, sobremuestreados por Ts = 2 (un cero entre símbolos). En hardware, los estímulos llegan por la interfaz serie.
 
 ### 2. Interfaz serie (RX)
-Recibe las muestras de entrada y las entrega a los filtros. _A definir: protocolo, ancho de palabra, sincronización._
+Recibe las muestras de entrada y las entrega a los filtros. Detalle en [Interfaz serie](Interfaz-Serie).
 
 ### 3. Filtro en el dominio del tiempo
 FIR de 8 taps con coeficientes RRC (roll-off 50 %): línea de retardo, multiplicadores por coeficiente, árbol de suma y ajuste de formato (redondeo y saturación). Como h es simétrico, la versión plegada usa 4 multiplicadores por componente en lugar de 8. Detalle en [Filtro en el tiempo](Filtro-Tiempo).
@@ -59,7 +59,7 @@ FIR de 8 taps con coeficientes RRC (roll-off 50 %): línea de retardo, multiplic
 Overlap-save con 50 % de superposición: armado de bloque (8 muestras previas + 8 nuevas), FFT de 16 puntos, multiplicación espectral por H[k], IFFT de 16 puntos y descarte de las primeras 8 salidas. Detalle en [Filtro en la frecuencia](Filtro-Frecuencia).
 
 ### 5. Interfaz serie (TX)
-Entrega la señal filtrada al exterior. _A definir._
+Entrega la señal filtrada al exterior.
 
 ### 6. Verificación
 Comparación de resultados entre float, FXP y RTL, y entre filtro en el tiempo y en frecuencia. Detalle en [Verificación](Verificacion).

@@ -16,12 +16,12 @@ Como `h[k]` es real, el filtrado se aplica por separado a las componentes I y Q 
 |---|---|
 | Taps | 8 |
 | Roll-off (β) | 0.5 |
-| Muestras por símbolo (Ts) | 2 (propuesta, igual que el filtro en frecuencia; **confirmar**) |
-| Normalización | max\|H[k]\| = 1 (propuesta, igual que el filtro en frecuencia; **confirmar**) |
+| Muestras por símbolo (Ts) | 2 |
+| Normalización | max\|H[k]\| = 1 |
 
 Con Ts = 2, los 8 taps abarcan 4 símbolos. Con cantidad par de taps el filtro es simétrico (h[k] = h[7−k]), con fase lineal y un retardo de 3.5 muestras.
 
-Coeficientes float con esa convención (los mismos que usa el filtro en frecuencia, `Golden_model/frec_float/vectors/h_float.csv`). La columna FXP la completa el Grupo Tiempo:
+Coeficientes (los mismos que usa el filtro en frecuencia, `Golden_model/frec_float/vectors/h_float.csv`):
 
 | k | h[k] float | h[k] FXP |
 |---|---|---|
@@ -34,7 +34,7 @@ Coeficientes float con esa convención (los mismos que usa el filtro en frecuenc
 | 6 | −0.077948 | |
 | 7 | 0.007687 | |
 
-Usar la misma normalización en los dos filtros permite comparar sus salidas directamente. Si el Grupo Tiempo elige otra, hay que avisar al Grupo Frecuencia.
+Con la misma normalización en los dos filtros, sus salidas son directamente comparables.
 
 ## Implementación
 
