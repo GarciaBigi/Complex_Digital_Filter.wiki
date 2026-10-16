@@ -19,8 +19,8 @@ El diagrama de bloques completo está en [Arquitectura](Arquitectura).
 | Tamaño de FFT / bloque (NFFT) | 16 | Potencia de 2, cumple la condición de overlap-save |
 | Avance por bloque (HOP) | 8 | 50 % de superposición |
 | Muestras que se guardan (OVERLAP) | 8 | Debe cumplirse `OVERLAP ≥ P − 1 = 7` |
-| Período de símbolo (Ts) | 2 muestras | **A confirmar con el equipo** (equivale a muestras por símbolo) |
-| Normalización de h[n] | Σh = 1 | **A confirmar con el equipo** (ganancia unitaria en continua) |
+| Período de símbolo (Ts) | 2 muestras | Coincide en ambos modelos (en el golden FXP se llama OS = 2); **confirmar con el equipo** |
+| Normalización de h[n] | max\|H[k]\| = 1 | Acordada: es la del golden de punto fijo; el filtro no amplifica ninguna frecuencia |
 
 ## Etapas
 
@@ -49,7 +49,7 @@ Cada bloque produce 9 muestras válidas (`NFFT − P + 1`), pero con avance de 8
 ### Cadena de prueba
 
 ```
-símbolos QPSK (±1) → upsampling por Ts (ceros intercalados, ×Ts) → filtro RRC de 8 taps
+símbolos QPSK (±1) → upsampling por Ts (ceros intercalados) → filtro RRC de 8 taps
 ```
 
 La referencia es la convolución lineal directa (filtro en el tiempo). El filtro en frecuencia se valida contra ella.
@@ -58,8 +58,8 @@ La referencia es la convolución lineal directa (filtro en el tiempo). El filtro
 
 | Versión | Responsable | Archivo | Estado |
 | --- | --- | --- | --- |
-| Golden model float | Luka | `Golden_model/frec_float.py` | ✔ Terminado |
-| Golden model FXP | Ian | A definir | Pendiente |
+| Golden model float | Luka | `Golden_model/frec_float/frec_float.py` | ✔ Terminado |
+| Golden model FXP | Ian | `Golden_model/frec_pf/` | ✔ Terminado |
 | RTL | Grupo Frecuencia (Luka e Ian) | A definir | Pendiente |
 
 ---
@@ -72,31 +72,31 @@ Modelo de referencia en doble precisión (numpy). Es el punto de partida contra 
 
 ![Coeficientes h[n]](https://github.com/GarciaBigi/Complex_Digital_Filter/wiki/images/ff_coeficientes.png)
 
-h[n] = [0.007813, −0.079216, 0.079216, 0.492187, 0.492187, 0.079216, −0.079216, 0.007813]
+h[n] = [0.007687, −0.077948, 0.077948, 0.484309, 0.484309, 0.077948, −0.077948, 0.007687]
 
-Es simétrico, con fase lineal y un retardo de 3.5 muestras.
+Es simétrico, con fase lineal y un retardo de 3.5 muestras. Normalizado para que el máximo de |H[k]| sea 1.
 
 ![Respuesta en frecuencia](https://github.com/GarciaBigi/Complex_Digital_Filter/wiki/images/ff_respuesta_frecuencia.png)
 
 | Frecuencia (ciclos/muestra) | Ganancia | dB |
 | --- | --- | --- |
-| 0 | 1.000 | 0.00 |
-| 0.125 | 1.016 | +0.14 |
-| 0.1875 | 0.934 | −0.59 |
-| 0.25 | 0.707 | −3.01 |
-| 0.375 | 0.078 | −22.2 |
+| 0 | 0.984 | −0.14 |
+| 0.125 | 1.000 | 0.00 |
+| 0.1875 | 0.919 | −0.73 |
+| 0.25 | 0.696 | −3.15 |
+| 0.375 | 0.077 | −22.3 |
 | 0.5 | 0 | cero exacto |
 
-El filtro deja pasar las bajas frecuencias con ganancia ≈ 1 y elimina la réplica espectral que genera el upsampling.
+El filtro deja pasar las bajas frecuencias con ganancia ≈ 1 (el máximo, 1.000, está en 0.125 ciclos/muestra) y elimina la réplica espectral que genera el upsampling.
 
 ### Cómo correr el golden model
 
 ```bash
 pip install numpy matplotlib
-python3 Golden_model/frec_float.py
+python3 Golden_model/frec_float/frec_float.py
 ```
 
-El script verifica el modelo contra la convolución lineal, exporta los vectores de referencia a `Golden_model/vectors/` y abre los gráficos.
+El script verifica el modelo contra la convolución lineal, exporta los vectores de referencia a `Golden_model/frec_float/vectors/` y abre los gráficos.
 
 Funciones principales:
 
@@ -110,123 +110,164 @@ Funciones principales:
 
 ### Verificación contra la convolución lineal
 
-Error máximo (valor absoluto) entre overlap-save y la referencia:
+Error máximo (valor absoluto) entre overlap-save y la referencia (filtro en el tiempo y convolución lineal completa dan el mismo error):
 
-| Dataset | Error vs filtro en el tiempo | Error vs convolución completa |
-| --- | --- | --- |
-| QPSK aleatorio, 256 símbolos | 6.28e-16 | 6.28e-16 |
-| QPSK aleatorio, 4096 símbolos | 7.11e-16 | 7.11e-16 |
-| Todo +1+1j (continua) | 2.22e-16 | 2.22e-16 |
-| Alternado (máxima frecuencia de símbolo) | 1.57e-16 | 2.22e-16 |
-| Impulso | 1.13e-16 | 1.13e-16 |
-| Largo 203 (no múltiplo de 8) | 6.28e-16 | 6.28e-16 |
+| Dataset | Error máximo |
+| --- | --- |
+| QPSK aleatorio, 256 símbolos | 3.14e-16 |
+| QPSK aleatorio, 4096 símbolos | 3.38e-16 |
+| Todo +1+1j (continua) | 1.57e-16 |
+| Alternado (máxima frecuencia de símbolo) | 1.11e-16 |
+| Impulso | 5.56e-17 |
+| Largo 203 (no múltiplo de 8) | 2.48e-16 |
 
-**Error máximo global: 7.11e-16**, del orden del ruido de redondeo de doble precisión. El filtro por bloques es equivalente al filtro directo.
+**Error máximo global: 3.38e-16**, del orden del ruido de redondeo de doble precisión. El filtro por bloques es equivalente al filtro directo.
 
 ![Salida I](https://github.com/GarciaBigi/Complex_Digital_Filter/wiki/images/ff_salida_I.png)
 
-Los puntos rojos (overlap-save) coinciden con la línea negra (filtro en el tiempo) en todas las muestras. La salida se retrasa 3.5 muestras respecto de la entrada, y se queda en ±1 cuando varios símbolos consecutivos tienen el mismo signo.
+Los puntos rojos (overlap-save) coinciden con la línea negra (filtro en el tiempo) en todas las muestras. La salida se retrasa 3.5 muestras respecto de la entrada, y el pico de la salida es ≈ 0.65 (la entrada vale 0 o ±1).
 
 ![Error](https://github.com/GarciaBigi/Complex_Digital_Filter/wiki/images/ff_error.png)
 
-El error se mantiene entre 1e-16 y 5e-16 y no crece con el índice de muestra.
+El error se mantiene en el orden de 1e-16 y no crece con el índice de muestra.
 
 ### Vectores de referencia
 
-Se guardan en `Golden_model/vectors/`:
+Se guardan en `Golden_model/frec_float/vectors/`:
 
 | Archivo | Contenido |
 | --- | --- |
 | `h_float.csv` | 8 coeficientes h[n] |
 | `H_k_float.csv` | 16 filas: parte real e imaginaria de H[k] |
-| `x_in.csv` | 512 filas (I, Q): 256 símbolos QPSK con upsampling ×2 (valores 0 y ±2) |
+| `x_in.csv` | 512 filas (I, Q): 256 símbolos QPSK con upsampling ×2 (valores 0 y ±1, sin escalar por Ts) |
 | `y_ref_float.csv` | 519 filas (I, Q): salida de referencia (`len(x) + P − 1` muestras) |
 
-Estos vectores sirven de entrada y de salida esperada para el modelo en punto fijo y para el testbench del RTL.
+Son la referencia en punto flotante. Los vectores para el testbench del RTL (en hexadecimal, por etapa) los genera el modelo de punto fijo; ver más abajo.
 
 ---
 
 ## Punto fijo
 
-Modelo en aritmética de enteros con palabra finita (responsable: Ian). Replica la misma estructura de bloques que el modelo float, cuantizando cada etapa, y es la referencia **bit-exact** del RTL.
+Modelo bit-exact en aritmética de enteros con la librería [fxpmath](https://github.com/francof2a/fxpmath) (responsable: Ian). Replica la estructura del modelo float (overlap-save, FFT/IFFT radix-2 de 16 puntos) con redondeo y saturación en cada etapa, y es la referencia **bit a bit** del RTL. Código y documentación en `Golden_model/frec_pf/`.
 
-**Estado: pendiente.** Esta sección se completa a medida que se defina cada punto.
+### Alineación con el modelo float
 
-### Datos de partida (del modelo float)
+Los dos modelos usan la **misma normalización** (max\|H[k]\| = 1) y la **misma escala de entrada** (símbolos ±1 con ceros intercalados, sin ×Ts), así que sus coeficientes y salidas son directamente comparables. El float se alineó con el punto fijo porque los anchos de este último se calcularon con esa cota. El pico de salida de ambos para QPSK aleatoria es ≈ 0.65.
 
-| Señal | Valores | Consecuencia para el formato |
+Con esa normalización h[3] = h[4] = 0.4843. Antes el float usaba Σh = 1 y ×Ts, lo que daba 0.4922 y un pico de ≈ 1.3.
+
+### Formatos de punto fijo
+
+Notación S(NB, NBF): NB bits totales con signo, NBF bits fraccionarios.
+
+| Nodo | Formato | Justificación |
 | --- | --- | --- |
-| Entrada `x` (con ×Ts) | 0 y ±2 | `+2` no entra en un Q1.n con signo (rango `[−2, 2)`); hace falta un bit entero más, o no aplicar el ×Ts |
-| Coeficientes `h[n]` | \|h\| ≤ 0.49 | Se resuelven con pocos bits enteros |
-| `H[k]` | \|H\| ≤ 1.02 | Pasa apenas de 1: no cabe en un formato con rango `[−1, 1)` |
-| Salida `y` | Picos de ≈ ±1.3 | Al menos 1 bit entero con signo |
-| FFT de 16 puntos sin escalar | Crece hasta 16× (4 bits) | Se debe elegir entre ampliar la palabra o escalar por etapa |
+| Entrada x[n] | S(8,6) | ±1 exacto, 1 bit entero |
+| Twiddles W y H[k] | S(10,8) | Representan +1 exacto |
+| FFT, etapas 1 → 4 | S(11,8) → S(14,8) | Sin escalado; crece 1 bit entero por etapa (cota \|X\| ≤ 2^s·√2) |
+| Y[k] = X[k]·H[k] | S(14,8) | \|Y\| ≤ 16·√2 = 22.6 → 5 bits enteros |
+| IFFT, etapas 1 → 4 | S(14,8) | ÷2 por etapa (implementa el 1/16), así el ancho no crece |
+| Salida y[n] | S(10,8) | \|y\| ≤ √2·Σ\|h\| = 1.83 → 1 bit entero |
 
-### Formatos Qm.n
-
-A definir con un análisis de rango dinámico por etapa (entrada, salida de la FFT, producto espectral, salida de la IFFT, salida final).
-
-| Señal | Formato propuesto | Bits | Justificación |
-| --- | --- | --- | --- |
-| Entrada `x` (I, Q) | _pendiente_ | | |
-| Coeficientes `h[n]` | _pendiente_ | | |
-| `H[k]` (re, im) | _pendiente_ | | |
-| Salida de la FFT | _pendiente_ | | |
-| Salida del producto | _pendiente_ | | |
-| Salida de la IFFT | _pendiente_ | | |
-| Salida final `y` | _pendiente_ | | |
-| Twiddles `W_16^k` | _pendiente_ | | |
+Los anchos salen de `make_cfg()` en `config.py` a partir de tres parámetros (`NBF_D`, `NB_TW`, `NB_H`) con cotas de peor caso, así que no puede haber overflow para entradas QPSK. Se exportan al RTL en `vectors/rom/golden_params.svh`.
 
 ### Políticas de cuantización
 
-| Punto | Opciones | Decisión |
-| --- | --- | --- |
-| Truncado / redondeo | Redondeo evita el sesgo acumulativo | _pendiente_ |
-| Overflow | Saturación o wrap-around | _pendiente_ |
-| Escalado de la FFT / IFFT | Sin escalar, o 1/2 por etapa (compensado en la IFFT) | _pendiente_ |
-| Multiplicación compleja | 4 mult. + 2 sumas, o forma de Gauss (3 + 5) | _pendiente_ |
-
-La decisión sobre el ancho de palabra tiene efecto directo en el consumo (cada bit menos reduce lógica y conmutación); ver [Paralelización y PPA](Paralelizacion-PPA).
-
-### Verificación
-
-Dos comparaciones distintas:
-
-| Comparación | Criterio |
+| Punto | Decisión |
 | --- | --- |
-| Modelo FXP vs RTL | **Bit-exact**: las salidas deben coincidir muestra a muestra |
-| Modelo FXP vs golden model float | Error acotado por un umbral (en LSB o dB de SQNR), a definir |
+| Redondeo | Half-up (`(v + 2^(s−1)) >>> s`), una sola vez por salida de cada mariposa y multiplicador, que operan a ancho completo |
+| Overflow | Saturación (de protección; el contador de overflow da 0 en todos los datasets) |
+| Escalado | FFT sin escalar; IFFT con ÷2 por etapa |
+| Multiplicación compleja | 4 mult. + 2 sumas (forma directa) |
+| H[k] | Se cuantiza la H ideal, no la FFT de h cuantizado |
 
-Se usan los mismos datasets que en punto flotante (los 6 de la tabla de arriba), más los casos de amplitud máxima y con ruido.
+Dos detalles de fxpmath que el RTL debe respetar, ya cubiertos en `test_math.py`: `rounding="trunc"` redondea hacia cero (el truncado de hardware es `floor`), y `rounding="around"` lleva los empates al par (el RTL usa half-up). El ÷2 de la IFFT se hace multiplicando por 0.5, que es exacto.
 
-| Dataset | Error máx. vs float | SQNR [dB] | ¿Bit-exact vs RTL? |
-| --- | --- | --- | --- |
-| QPSK aleatorio, 256 símbolos | | | |
-| QPSK aleatorio, 4096 símbolos | | | |
-| Todo +1+1j (continua) | | | |
-| Alternado | | | |
-| Impulso | | | |
-| Largo 203 (no múltiplo de 8) | | | |
-| Amplitud máxima | | | |
-| Con ruido | | | |
+### Arquitectura del bloque
 
-### Vectores de referencia
+![Diagrama de bloques](https://github.com/GarciaBigi/Complex_Digital_Filter/wiki/images/ff_pf_diagrama_bloques.png)
 
-Los vectores FXP se generan a partir de los float, cuantizados a complemento a dos y exportados en hexadecimal para `$readmemh`:
+- **FFT radix-2 DIT**, 4 etapas × 8 mariposas, con entrada en orden bit-reverso (solo cableado).
+- Para máxima paralelización se instancian las 32 mariposas, con un registro de pipeline entre etapas: **1 bloque (8 muestras de salida) por ciclo**.
+- Latencia: 1 bloque más 4 (FFT) + 1 (multiplicación) + 4 (IFFT) etapas de pipeline.
+- **Twiddles triviales:** en las etapas 1 y 2 valen 1 y −j y se resuelven sin multiplicadores. Es una optimización del RTL; el modelo calcula todo genéricamente y da el mismo resultado bit a bit.
+- Las ROM de H[k] y de twiddles son constantes precalculadas.
+
+### Resultados: float vs punto fijo
+
+2048 símbolos por dataset, formatos de la tabla anterior:
+
+| Dataset | SQNR fijo vs float [dB] | Error máx. [LSB de salida] | Pico de salida | Overflows |
+| --- | --- | --- | --- | --- |
+| random_a | 48.9 | 2.08 | 0.648 | 0 |
+| random_b | 48.9 | 2.08 | 0.648 | 0 |
+| impulse | 39.7 | 1.03 | 0.484 | 0 |
+| constant | 67.6 | 1.05 | 0.570 | 0 |
+| alternating | 68.0 | 1.05 | 0.562 | 0 |
+| worst_case | 51.1 | 1.14 | 0.648 | 0 |
+
+La equivalencia entre el overlap-save float y el FIR en el tiempo se mantiene en ~1e-16 en todos los casos (columna `max|FIR tiempo − OLS float|` de `docs/resultados.md`). En punto fijo, el error máximo es de ≈ 2 LSB de salida.
+
+Los datasets son los de `signals.py`: dos aleatorios, impulso, constante, alternado y un `worst_case` de máxima suma constructiva a la salida.
+
+![Float vs punto fijo](https://github.com/GarciaBigi/Complex_Digital_Filter/wiki/images/ff_pf_float_vs_fijo.png)
+
+### Barrido de anchos
+
+El SQNR sube unos 6 dB por bit fraccionario interno (`NBF_D`) y el redondeo rinde unos 5–10 dB más que el truncado. Con los formatos elegidos (`NBF_D = 8`), el SQNR queda limitado por los 10 bits de los twiddles (≈ 61 dB solos) y de H[k] (≈ 54 dB solos), que lo bajan de 53.3 dB (coeficientes de 16 bits) a los 48.9 dB medidos.
+
+| NBF_D | SQNR redondeo [dB] | SQNR truncado [dB] |
+| --- | --- | --- |
+| 4 | 24.7 | 19.6 |
+| 6 | 36.0 | 31.9 |
+| 8 | 53.3 | 43.8 |
+| 10 | 61.0 | 55.7 |
+| 12 | 72.9 | 67.5 |
+| 14 | 84.4 | 77.3 |
+
+![SQNR vs bits](https://github.com/GarciaBigi/Complex_Digital_Filter/wiki/images/ff_pf_sqnr_vs_bits.png)
+
+> Nota: el barrido de `NBF_D` se hizo con twiddles y H[k] de 16 bits (coeficientes casi ideales), por eso da 53.3 dB para `NBF_D = 8`. El diseño final usa 10 bits en ambos y queda en 48.9 dB: la diferencia es el costo de cuantizar los coeficientes. Los barridos de `NB_TW` y `NB_H` se hicieron con `NBF_D = 14`.
+
+### Cómo correr el golden model FXP
+
+```bash
+cd Golden_model/frec_pf/python_math
+pip install -r requirements.txt     # numpy, matplotlib, fxpmath==0.4.10
+python3 test_math.py                # 6 tests (incluye comparación bit a bit contra ../vectors)
+python3 run_math.py                 # métricas, gráficos, vectores y reporte en out/
+```
+
+`run_math.py` compara los vectores que genera contra `vectors/`: informa **74/74 archivos idénticos** (verificado, junto con los 6 tests).
+
+### Vectores de referencia para el RTL
+
+Están en `Golden_model/frec_pf/vectors/`, uno por dataset (`random_a`, `random_b`, `impulse`, `constant`, `alternating`, `worst_case`) más `rom/`.
 
 | Archivo | Contenido |
 | --- | --- |
-| `x_in_fxp.hex` | Entrada cuantizada |
-| `H_k_fxp.hex` | `H[k]` cuantizada |
-| `y_ref_fxp.hex` | Salida esperada del modelo FXP (referencia del RTL) |
+| `x_in.hex` / `x_in.txt` | Entrada: 512 muestras complejas, enteros S(8,6) (el valor 1.0 es 64) |
+| `blk_in.hex` | Bloques de 16 muestras ya armados (8 viejas + 8 nuevas) |
+| `fft_st1.hex` … `fft_st4.hex` | Salida de cada etapa de la FFT |
+| `spec_mult.hex` | Producto espectral Y[k] |
+| `ifft_st1.hex` … `ifft_st4.hex` | Salida de cada etapa de la IFFT |
+| `y_out.hex` / `y_out.txt` | Salida final esperada |
+| `rom/H.hex`, `rom/twiddle.hex` | ROM de H[k] (16 valores) y de twiddles W_16^k (k = 0 … 7) |
+| `rom/golden_params.svh` | Anchos de cada nodo para el RTL (`localparam`) |
 
-_(Nombres tentativos.)_
+Las palabras complejas están empaquetadas como `{im, re}`. Con vectores por etapa se puede depurar el RTL nodo a nodo, no solo la salida final.
 
 ---
 
 ## Comparación punto flotante vs punto fijo
 
-Resultados y análisis en [Float vs FXP](Float-vs-FXP).
+Los resultados del punto fijo contra el float están en la sección anterior (SQNR, error máximo en LSB y overflows por dataset). El análisis completo y los umbrales de aceptación van en [Float vs FXP](Float-vs-FXP).
+
+| Aspecto | Punto flotante | Punto fijo |
+| --- | --- | --- |
+| Precisión | Doble precisión (error ~1e-16 vs convolución lineal) | SQNR 40 – 68 dB, error ≤ ~2 LSB de salida |
+| Overflow | No aplica | 0 en todos los datasets (anchos por cotas de peor caso) |
+| Uso | Referencia ideal | Referencia bit-exact del RTL |
 
 ## Paralelización
 
@@ -238,12 +279,17 @@ El enunciado pide el **mayor grado de paralelización posible** en FFT, multipli
 | Multiplicación espectral | 16 multiplicadores complejos en paralelo (o menos, usando la simetría conjugada de H[k]) |
 | Datapath completo | Pipeline entre FFT → producto → IFFT para sostener un bloque de 8 muestras por iteración |
 
+Estado: el golden FXP ya toma la opción más paralela como referencia de arquitectura (32 mariposas instanciadas, 16 multiplicadores complejos en el producto, pipeline por etapa, un bloque de 8 muestras por ciclo). Falta confirmarla en el RTL y medir su costo.
+
 Resultados y comparación en [Paralelización y PPA](Paralelizacion-PPA).
+
+
 
 ## Pendientes
 
-- Confirmar Ts y la normalización de h[n] con el equipo (afecta también el rango de la entrada en punto fijo).
-- Análisis de rango dinámico y definición de los formatos Qm.n.
-- Políticas de redondeo, saturación y escalado de la FFT.
-- Modelo en punto fijo (Ian) y comparación float vs FXP con umbrales de aceptación.
+- Confirmar Ts = 2 con el equipo (coincide en ambos modelos y en el golden de tiempo; falta acordarlo formalmente).
+- Comparar directamente las salidas float y FXP con las mismas señales (hoy cada modelo tiene sus propios datasets, con la misma normalización).
+- Definir los umbrales de aceptación float vs FXP (hoy se reporta SQNR y error máximo en LSB, sin criterio de pasa/no pasa).
+- Agregar el dataset con ruido a la comparación (hoy hay 6 datasets).
+- Decidir si el RTL usa los twiddles triviales de las etapas 1 y 2 y la forma de Gauss en el producto (impacto en área y consumo).
 - Arquitectura del RTL y análisis PPA.
