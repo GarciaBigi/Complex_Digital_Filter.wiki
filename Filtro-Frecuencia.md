@@ -87,29 +87,6 @@ Es simétrico, con fase lineal y un retardo de 3.5 muestras. Normalizado para qu
 | 0.375 | 0.077 | −22.3 |
 | 0.5 | 0 | cero exacto |
 
-El eje horizontal está en ciclos/muestra. Expresado en unidades de la tasa de símbolo (f·T) los valores se duplican: el punto de −3 dB está en 0.25 ciclos/muestra, es decir en f·T = 0.5.
-
-El filtro deja pasar las bajas frecuencias con ganancia ≈ 1 (el máximo, 1.000, está en 0.125 ciclos/muestra) y elimina la réplica espectral que genera el upsampling.
-
-### Cómo correr el golden model
-
-```bash
-pip install numpy matplotlib
-python3 Golden_model/frec_float/frec_float.py
-```
-
-El script verifica el modelo contra la convolución lineal, exporta los vectores de referencia a `Golden_model/frec_float/vectors/` y abre los gráficos.
-
-Funciones principales:
-
-| Función | Qué hace |
-| --- | --- |
-| `root_raised_cosine()` | Calcula los 8 coeficientes del RRC |
-| `bloque_overlap_save(nuevas, previas, H)` | Procesa un bloque; devuelve las 8 salidas y el nuevo estado |
-| `filter_overlap_save(x, h)` | Filtra una señal completa, bloque a bloque |
-| `verify(h)` | Compara contra la convolución lineal en 6 datasets |
-| `export_vectors(h)` | Genera los CSV de referencia |
-
 ### Verificación contra la convolución lineal
 
 Error máximo (valor absoluto) entre overlap-save y la referencia (filtro en el tiempo y convolución lineal completa dan el mismo error):
@@ -227,17 +204,6 @@ El SQNR sube unos 6 dB por bit fraccionario interno (`NBF_D`) y el redondeo rind
 
 El barrido de `NBF_D` se hizo con twiddles y H[k] de 16 bits; los barridos de `NB_TW` y `NB_H`, con `NBF_D = 14`. Por eso la fila `NBF_D = 8` da 53.3 dB, mientras que el diseño final, con coeficientes de 10 bits, da 48.9 dB.
 
-### Cómo correr el golden model FXP
-
-```bash
-cd Golden_model/frec_pf/python_math
-pip install -r requirements.txt     # numpy, matplotlib, fxpmath==0.4.10
-python3 test_math.py                # 6 tests (incluye comparación bit a bit contra ../vectors)
-python3 run_math.py                 # métricas, gráficos, vectores y reporte en out/
-```
-
-`run_math.py` compara los vectores que genera contra `vectors/`: informa **74/74 archivos idénticos**.
-
 ### Vectores de referencia para el RTL
 
 Están en `Golden_model/frec_pf/vectors/`, uno por dataset (`random_a`, `random_b`, `impulse`, `constant`, `alternating`, `worst_case`) más `rom/`.
@@ -276,15 +242,3 @@ Los resultados por dataset (SQNR, error en LSB, overflows) están en la sección
 5. **El SQNR está limitado por la cuantización de los coeficientes.** Con twiddles y H de 16 bits el SQNR es 53.3 dB; con los 10 bits del diseño es 48.9 dB.
 6. **El redondeo mejora el SQNR frente al truncado.** Con `NBF_D = 8` el redondeo da 53.3 dB contra 43.8 dB del truncado (≈ 9.5 dB más), a un costo de un sumador de ½ LSB por nodo.
 7. **Cada bit fraccionario interno aporta ≈ 6 dB de SQNR.** Con `NBF_D = 7` el barrido da 47.4 dB y con `NBF_D = 8`, 53.3 dB (coeficientes de 16 bits).
-
-## Paralelización
-
-El enunciado pide el **mayor grado de paralelización posible** en FFT, multiplicación espectral e IFFT. La arquitectura del filtro en frecuencia es totalmente paralela:
-
-| Bloque | Implementación |
-| --- | --- |
-| FFT / IFFT | Radix-2 DIT, 4 etapas × 8 mariposas, las 32 mariposas instanciadas, con registro de pipeline entre etapas |
-| Multiplicación espectral | 16 multiplicadores complejos en paralelo |
-| Datapath completo | Pipeline FFT → producto → IFFT: 1 bloque (8 muestras de salida) por ciclo |
-
-Resultados de desempeño, área y potencia en [Paralelización y PPA](Paralelizacion-PPA).
