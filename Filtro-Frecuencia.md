@@ -263,13 +263,27 @@ Las palabras complejas están empaquetadas como `{im, re}`. Con vectores por eta
 
 ## Comparación punto flotante vs punto fijo
 
-Los resultados del punto fijo contra el float están en la sección anterior (SQNR, error máximo en LSB y overflows por dataset). El análisis completo y los umbrales de aceptación van en [Float vs FXP](Float-vs-FXP).
+Los resultados por dataset (SQNR, error en LSB, overflows) están en la sección Punto fijo. El análisis completo y los umbrales de aceptación van en [Float vs FXP](Float-vs-FXP).
 
 | Aspecto | Punto flotante | Punto fijo |
 | --- | --- | --- |
 | Precisión | Doble precisión (error ~1e-16 vs convolución lineal) | SQNR 40 – 68 dB, error ≤ ~2 LSB de salida |
 | Overflow | No aplica | 0 en todos los datasets (anchos por cotas de peor caso) |
 | Uso | Referencia ideal | Referencia bit-exact del RTL |
+
+### Conclusiones
+
+1. **El punto fijo reproduce al float con error de cuantización puro.** El overlap-save float coincide con el filtro en el tiempo a ~1e-16, así que toda la diferencia que mide el punto fijo (≈ 1 a 2 LSB de salida, es decir ≈ 0.004 a 0.008 con LSB = 2⁻⁸) viene de la cuantización y no del algoritmo.
+2. **El error absoluto es parecido en todos los datasets; lo que cambia es el SQNR.** El error máximo va de 1.03 a 2.08 LSB, pero el SQNR va de 39.7 dB (impulso) a 68 dB (alternado). El impulso es el peor porque su señal tiene muy poca energía (pico 0.48) frente al mismo piso de ruido de cuantización. No indica un problema del diseño.
+3. **No hay overflow en ningún caso, incluido el peor caso de amplitud.** El dataset `worst_case` llega a 0.648, que coincide con el máximo teórico por componente (0.6479, la suma de |h| de una fase polifásica). Los formatos son seguros.
+4. **Los formatos tienen margen de sobra, y se puede ahorrar bits.** Las cotas de diseño (|X| ≤ 16·√2 = 22.6 y |y| ≤ 1.83) no consideran que la mitad de las muestras del bloque son ceros por el upsampling. Con esa información las cotas reales son |X| ≤ 8·√2 = 11.3 (verificado: el máximo medido sobre 40 000 bloques aleatorios es 11.31) y |y| ≤ 0.648 por componente. Eso permite, en principio, **un bit entero menos** en la etapa 4 de la FFT, en el producto, en la IFFT y en la salida (S(9,8) alcanza para ±1). Hay que verificarlo con el golden y con los datasets, y solo vale si la entrada siempre es QPSK con OS = 2. Menos bits significan menos área y menos consumo.
+5. **El SQNR está limitado por la cuantización de los coeficientes, no por el camino de datos.** Con twiddles y H de 16 bits el SQNR sería 53.3 dB; con los 10 bits reales baja a 48.9 dB. Subir `NBF_D` por encima de 8 no ayudaría sin ensanchar también los coeficientes.
+6. **Redondeo en vez de truncado se justifica.** Con `NBF_D = 8` el redondeo da 53.3 dB contra 43.8 dB del truncado (≈ 9.5 dB más), a un costo de un sumador de ½ LSB por nodo.
+7. **Con ~49 dB el filtro no es el límite del sistema.** La cuantización agrega un ruido muy por debajo del que tendría un canal real (decenas de dB de SNR), así que el punto fijo es suficiente para esta aplicación. Cada bit fraccionario menos cuesta unos 6 dB: bajar `NBF_D` de 8 a 7 daría ≈ 47 dB (con coeficientes ideales) y ahorraría área y consumo. Si ese ahorro vale la pena depende del umbral de aceptación, que el equipo todavía no definió.
+
+**Decisión del diseño:** se adopta el formato actual como referencia del RTL. Quedan como optimizaciones a evaluar contra los umbrales y el PPA: (a) un bit entero menos en las etapas finales y la salida, (b) `NBF_D` menor. Ambas se prueban en el golden, comparando contra los mismos vectores.
+
+**Limitaciones de la comparación:** se probó con 6 datasets de QPSK, sin el dataset con ruido; y no hay umbral formal de pasa/no pasa.
 
 ## Paralelización
 
@@ -291,6 +305,7 @@ Resultados y comparación en [Paralelización y PPA](Paralelizacion-PPA).
 
 - Confirmar Ts = 2 con el equipo (coincide en ambos modelos y en el golden de tiempo; falta acordarlo formalmente).
 - Comparar directamente las salidas float y FXP con las mismas señales (hoy cada modelo tiene sus propios datasets, con la misma normalización).
+- Evaluar con Ian las optimizaciones de bits de la conclusión 4 (un bit entero menos en las etapas finales y la salida) y de `NBF_D`.
 - Definir los umbrales de aceptación float vs FXP (hoy se reporta SQNR y error máximo en LSB, sin criterio de pasa/no pasa).
 - Agregar el dataset con ruido a la comparación (hoy hay 6 datasets).
 - Decidir si el RTL usa los twiddles triviales de las etapas 1 y 2 y la forma de Gauss en el producto (impacto en área y consumo).
