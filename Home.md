@@ -23,21 +23,25 @@ Diseñar, verificar y optimizar ambas arquitecturas, comparando punto flotante c
 
 ## Estructura del repositorio
 
-> Completar con la estructura real del repo (por ejemplo `golden_model/`, `rtl/`, `tb/`, `docs/`).
-
 ```
 .
-├── golden_model/   # Modelos en Python (float y FXP)
-├── rtl/            # Implementación RTL (tiempo y frecuencia)
-├── tb/             # Testbenches
-├── docs/           # Documentación e imágenes
+├── Golden_model/
+│   ├── frec_float/     # Golden float del filtro en frecuencia (Luka): frec_float.py + vectors/ (CSV)
+│   └── frec_pf/        # Golden en punto fijo del filtro en frecuencia (Ian, fxpmath)
+│       ├── python_math/   # código, tests y run_math.py
+│       ├── vectors/       # vectores hex por dataset y por etapa + rom/ (H, twiddles, golden_params.svh)
+│       └── docs/          # arquitectura, resultados, imágenes y presentación
 └── README.md
 ```
+
+Pendiente de crear: golden del filtro en el tiempo, `rtl/` y `tb/`.
 
 ## Estado del proyecto
 
 | Fase | Duración | Estado |
 |---|---|---|
-| Golden Model Python | 1 semana | ⬜ Pendiente |
+| Golden Model Python | 1 semana | 🟡 En curso: frecuencia float ✔ y FXP ✔; tiempo pendiente |
 | Implementación RTL | 2 semanas | ⬜ Pendiente |
 | Mejora PPA y documentación | 1 semana | ⬜ Pendiente |
+
+Detalle por tarea en [Planificación](Planificacion#seguimiento).

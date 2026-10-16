@@ -4,12 +4,14 @@
 
 Completar la interfaz serie de entrada y salida y verificar que los resultados de las dos versiones (tiempo y frecuencia) correspondan entre sí y con el golden model.
 
+**Responsable: sin asignar en el Gantt.** El enunciado la pide (requisito R6), así que hay que asignarla.
+
 ## Especificación de la interfaz
 
 | Ítem | Valor |
 |---|---|
-| Protocolo | _a definir_ |
-| Ancho de palabra | _a definir_ |
+| Protocolo | _a definir_ (la arquitectura del golden FXP propone UART) |
+| Ancho de palabra | _a definir_. Datos que hay que mover en el filtro en frecuencia: entrada S(8,6) por componente (16 bits por muestra compleja) y salida S(10,8) por componente (20 bits por muestra compleja) |
 | Orden de bits | _a definir_ |
 | Sincronización / señales de control | _a definir_ |
 
