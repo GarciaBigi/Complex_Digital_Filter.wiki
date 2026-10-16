@@ -87,6 +87,8 @@ Es simétrico, con fase lineal y un retardo de 3.5 muestras. Normalizado para qu
 | 0.375 | 0.077 | −22.3 |
 | 0.5 | 0 | cero exacto |
 
+El eje horizontal va de −0.5 a 0.5 ciclos/muestra. El gráfico de punto fijo del golden de Ian usa la misma curva con el eje en f/(1/T), que vale el doble (0.25 ciclos/muestra = 0.5 en su eje; el cero exacto en 0.5 ciclos/muestra es ±1 en el suyo).
+
 El filtro deja pasar las bajas frecuencias con ganancia ≈ 1 (el máximo, 1.000, está en 0.125 ciclos/muestra) y elimina la réplica espectral que genera el upsampling.
 
 ### Cómo correr el golden model
