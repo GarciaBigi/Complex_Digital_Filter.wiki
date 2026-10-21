@@ -26,10 +26,17 @@ Diseñar, verificar y optimizar ambas arquitecturas, comparando punto flotante c
 ```
 .
 ├── Golden_model/
-│   ├── frec_float/     # Golden float del filtro en frecuencia : frec_float.py + vectors/ (CSV)
-│   └── frec_pf/        # Golden en punto fijo del filtro en frecuencia (fxpmath)
-│       ├── python_math/   # código, tests y run_math.py
-│       ├── vectors/       # vectores hex por dataset y por etapa + rom/ (H, twiddles, golden_params.svh)
-│       └── docs/          # arquitectura, resultados, imágenes y presentación
+│   ├── frec_float/     # Golden float del filtro en frecuencia: frec_float.py + vectors/ (CSV)
+│   ├── frec_pf/        # Golden en punto fijo del filtro en frecuencia (fxpmath)
+│   │   ├── python_math/   # código, tests y run_math.py
+│   │   ├── vectors/       # vectores hex por dataset y por etapa + rom/ (H, twiddles, golden_params.svh)
+│   │   └── docs/          # arquitectura, resultados, imágenes y presentación
+│   ├── tiempo_float/   # Golden float del filtro en el tiempo
+│   └── tiempo_pf/      # Golden en punto fijo del filtro en el tiempo + vectors/
+├── RTL/
+│   └── frec/           # RTL del filtro en frecuencia
+│       ├── src/           # módulos (ols_buffer, spec_mult)
+│       ├── tb/            # testbenches
+│       └── sim/           # run.sh (simulación) y synth.sh (Yosys)
 └── README.md
 ```

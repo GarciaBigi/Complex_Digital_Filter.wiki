@@ -6,7 +6,8 @@
 |---|---|
 | Golden models | Python 3 con numpy y matplotlib; punto fijo con fxpmath 0.4.10 |
 | Tests del golden FXP | `Golden_model/frec_pf/python_math/test_math.py` (6 tests) |
-| Simulación RTL y actividad para potencia | Icarus Verilog |
+| Simulación RTL | Icarus Verilog (`iverilog -g2012`, `vvp`), GTKWave |
+| Síntesis | Yosys (`synth_xilinx`) |
 
 ## Flujo de verificación
 
@@ -60,5 +61,7 @@ Golden model float ──► Golden model FXP ──► RTL ──► Comparaci�
 | Tiempo FXP vs float | 6 datasets | SNR 64.7 – 68.2 dB, error ≤ 0.14 LSB, sin saturación |
 | Tiempo FXP: respuesta al impulso | impulse | Bit a bit igual a los coeficientes cuantizados |
 | Tiempo FXP vs frecuencia FXP | 6 datasets | Diferencia ≤ 1 LSB |
+| RTL `ols_buffer` vs golden FXP (`blk_in.hex`) | 6 datasets + 2 con huecos + rampa | 10/10 PASS, bit a bit |
+| RTL `spec_mult` vs golden FXP (`spec_mult.hex`) | 6 datasets | 6/6 PASS, 6144 bins, bit a bit |
 
 Detalle en [Filtro en el tiempo](Filtro-Tiempo), [Filtro en la frecuencia](Filtro-Frecuencia) y [Float vs FXP](Float-vs-FXP).

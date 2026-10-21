@@ -60,7 +60,7 @@ La referencia es la convolución lineal directa (filtro en el tiempo). El filtro
 | --- | --- | --- |
 | Golden model float | Luka | `Golden_model/frec_float/frec_float.py` |
 | Golden model FXP | Ian | `Golden_model/frec_pf/` |
-| RTL | Luka e Ian | — |
+| RTL | Luka e Ian | `RTL/frec/` |
 
 ---
 
@@ -242,3 +242,91 @@ Los resultados por dataset (SQNR, error en LSB, overflows) están en la sección
 5. **El SQNR está limitado por la cuantización de los coeficientes.** Con twiddles y H de 16 bits el SQNR es 53.3 dB; con los 10 bits del diseño es 48.9 dB.
 6. **El redondeo mejora el SQNR frente al truncado.** Con `NBF_D = 8` el redondeo da 53.3 dB contra 43.8 dB del truncado (≈ 9.5 dB más), a un costo de un sumador de ½ LSB por nodo.
 7. **Cada bit fraccionario interno aporta ≈ 6 dB de SQNR.** Con `NBF_D = 7` el barrido da 47.4 dB y con `NBF_D = 8`, 53.3 dB (coeficientes de 16 bits).
+
+---
+
+## RTL
+
+Implementación en SystemVerilog (compatible con Yosys 0.9), verificada bit a bit contra los vectores del golden en punto fijo. Simulación con Icarus Verilog (`iverilog -g2012`, `vvp`) y GTKWave.
+
+```
+RTL/frec/
+├── src/    módulos sintetizables
+├── tb/     testbenches
+└── sim/    run.sh (simulación de todos los módulos) y synth.sh (esquemáticos y estadísticas con Yosys)
+```
+
+### Interfaz entre módulos
+
+Todos los módulos comparten la misma convención, de modo que la salida de uno se conecta directamente a la entrada del siguiente:
+
+| Señal | Descripción |
+| --- | --- |
+| `clk`, `rst_n` | Reloj y reset asincrónico activo en bajo |
+| `in_valid` / `out_valid` | Indica que el bus de datos tiene un valor válido en ese ciclo |
+| Bus de datos | Palabras complejas `{im, re}`, mismo formato que los `.hex`. En los buses de bloque, el elemento k ocupa `[k*W +: W]` |
+
+El control queda distribuido en las señales `valid`: cada etapa entrega su `out_valid` como `in_valid` de la siguiente.
+
+### Módulos
+
+| Módulo | Función |
+| --- | --- |
+| `ols_buffer` | Armado de bloque: 8 muestras anteriores + 8 nuevas |
+| FFT 16 | 4 etapas radix-2 |
+| `spec_mult` | Multiplicación espectral Y[k] = X[k]·H[k] |
+| IFFT 16 | 4 etapas radix-2, ÷2 por etapa |
+| Selección | Últimas 8 de 16 y salida en serie |
+
+### `ols_buffer`: armado de bloque
+
+Recibe una muestra por ciclo (`s_valid`, `s_data` en S(8,6)) y cada 8 muestras nuevas entrega un bloque de 16 (`blk_valid`, `blk`):
+
+```
+bloque b = [ x[8b−8] … x[8b−1] | x[8b] … x[8b+7] ]      (muestras previas iniciales en cero)
+```
+
+| Elemento | Implementación |
+| --- | --- |
+| Almacenamiento | Dos bancos de 8 registros: `nuevo` (bloque en curso) y `viejo` (bloque anterior) |
+| Escritura | Cada muestra se escribe en `nuevo[cnt]`: un solo registro conmuta por muestra, en lugar de los 16 de un registro de desplazamiento |
+| Fin de bloque | Con la octava muestra (`cnt = 7`) se arma el bloque y `nuevo` pasa a `viejo`. La octava muestra se toma directamente de la entrada, porque se escribe en `nuevo[7]` en ese mismo flanco |
+| Latencia | 1 ciclo desde la octava muestra hasta `blk_valid` |
+| Tasa | Un bloque cada 8 muestras válidas; los ciclos sin muestra (`s_valid = 0`) no avanzan el armado |
+
+### `spec_mult`: multiplicación espectral
+
+Procesa los 16 bins de un bloque en un ciclo con 16 multiplicadores complejos en paralelo:
+
+| Etapa | Implementación |
+| --- | --- |
+| Entrada | X[k] en S(14,8) |
+| Coeficientes | ROM de 16 valores H[k] en S(10,8), cargada desde `rom/H.hex` |
+| Producto | A ancho completo (25 bits, 16 fraccionarios): `re = x_re·h_re − x_im·h_im`, `im = x_re·h_im + x_im·h_re` |
+| Redondeo | Half-up, una sola vez: `(p + 2⁷) >>> 8` |
+| Saturación | A S(14,8) |
+| Salida | Registrada, con enable `in_valid` (1 ciclo de latencia) |
+
+Ejemplo (bloque 0, bin 1, `random_a`): X = (−874, −362), H = (50, −250) → p_re = −134 200, p_im = 200 400 → Y = (−524, 783), igual al golden.
+
+### Verificación
+
+| Módulo | Entrada | Salida esperada | Pruebas | Resultado |
+| --- | --- | --- | --- | --- |
+| `ols_buffer` | `x_in.hex` | `blk_in.hex` | 6 datasets continuos, 2 con ciclos sin muestra, rampa continua y con huecos | 10/10 PASS, 64/64 bloques en cada una |
+| `spec_mult` | `fft_st4.hex` | `spec_mult.hex` | 6 datasets | 6/6 PASS, 6144 bins sin error |
+
+La prueba con rampa (todas las muestras distintas y no nulas) complementa los datasets del golden: con upsampling por 2, todas las muestras impares de los datasets QPSK valen cero, por lo que un error que afecte solo a esas posiciones no se detecta con ellos.
+
+También se simularon con los mismos testbenches los circuitos generados por Yosys 0.9 (`prep`), con el mismo resultado.
+
+### Síntesis (Xilinx 7-series, `synth_xilinx`)
+
+| Módulo | Yosys | Flip-flops | DSP48 | LUTs | Camino más largo |
+| --- | --- | --- | --- | --- | --- |
+| `ols_buffer` | 0.44 | 372 | 0 | 8 | 13 |
+| `ols_buffer` | 0.9 | 500 | 0 | 1001 | 17 |
+| `spec_mult` | 0.44 | 449 | 64 | 1472 | 15 |
+| `spec_mult` | 0.9 | 449 | 0 | 6938 | 35 |
+
+Las diferencias entre versiones se deben a la herramienta: Yosys 0.9 no infiere bloques DSP48 (implementa los 64 multiplicadores con LUTs y cadenas de acarreo), no fusiona los registros duplicados de `ols_buffer` (`blk[8..15]` y `viejo[0..7]` cargan siempre el mismo valor) e implementa los enables y la polaridad del reset con LUTs.
