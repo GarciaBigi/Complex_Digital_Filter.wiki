@@ -25,10 +25,12 @@ Golden model float ──► Golden model FXP ──► RTL ──► Comparaci�
 | Float (frecuencia) | `Golden_model/frec_float/vectors/` | CSV en float: h, H[k], x_in, y_ref |
 | FXP (frecuencia) | `Golden_model/frec_pf/vectors/<dataset>/` | Hex para `$readmemh`, palabras complejas `{im, re}`: x_in, bloques, cada etapa de FFT e IFFT, producto espectral, y_out |
 | FXP (ROM) | `Golden_model/frec_pf/vectors/rom/` | `H.hex`, `twiddle.hex`, `golden_params.svh` (anchos de cada nodo) |
+| FXP (tiempo) | `Golden_model/tiempo_pf/vectors/<dataset>/` | Hex `{im, re}`: x_in (idéntico al de frecuencia) e y_out |
+| FXP (tiempo, ROM) | `Golden_model/tiempo_pf/vectors/rom/` | `h.hex`, `tiempo_params.svh` |
 
 ## Conjuntos de datos
 
-| Conjunto | Descripción | Propósito | Golden float | Golden FXP |
+| Conjunto | Descripción | Propósito | Golden float | Golden FXP (tiempo y frecuencia) |
 |---|---|---|---|---|
 | Aleatorio | Símbolos QPSK pseudoaleatorios | Caso típico | 256 y 4096 símbolos | `random_a`, `random_b` |
 | Constante | Todos los símbolos iguales | Respuesta en continua | ✔ | `constant` |
@@ -45,6 +47,7 @@ Golden model float ──► Golden model FXP ──► RTL ──► Comparaci�
 | Float vs FXP | SQNR y error máximo en LSB de salida, sin overflows |
 | FXP vs RTL | Coincidencia bit a bit, en la salida y en cada etapa |
 | Tiempo vs frecuencia (float) | Igualdad a nivel de redondeo de doble precisión |
+| Tiempo vs frecuencia (FXP) | Diferencia máxima entre salidas, en LSB |
 
 ## Resultados
 
@@ -54,5 +57,8 @@ Golden model float ──► Golden model FXP ──► RTL ──► Comparaci�
 | Frecuencia FXP vs float | 6 datasets | SQNR 39.7 – 68.0 dB, error ≤ 2.08 LSB, 0 overflows |
 | Tests del golden FXP | — | 6/6 |
 | Vectores FXP regenerados vs repositorio | 6 datasets + ROM | 74/74 archivos idénticos |
+| Tiempo FXP vs float | 6 datasets | SNR 64.7 – 68.2 dB, error ≤ 0.14 LSB, sin saturación |
+| Tiempo FXP: respuesta al impulso | impulse | Bit a bit igual a los coeficientes cuantizados |
+| Tiempo FXP vs frecuencia FXP | 6 datasets | Diferencia ≤ 1 LSB |
 
-Detalle en [Filtro en la frecuencia](Filtro-Frecuencia) y [Float vs FXP](Float-vs-FXP).
+Detalle en [Filtro en el tiempo](Filtro-Tiempo), [Filtro en la frecuencia](Filtro-Frecuencia) y [Float vs FXP](Float-vs-FXP).

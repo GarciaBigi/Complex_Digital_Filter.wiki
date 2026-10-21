@@ -28,7 +28,8 @@ Notación de punto fijo: S(NB, NBF) = NB bits totales con signo, NBF bits fracci
 | Tamaño de bloque / FFT (N) | 16 | Mínimo que cumple N/2 ≥ P − 1 = 7. Ver [Filtro en la frecuencia](Filtro-Frecuencia) |
 | Método por bloques | Overlap-save | |
 | Superposición | 50 % | Fijado por el enunciado |
-| Formatos de punto fijo (frecuencia) | Entrada S(8,6), H[k] y twiddles S(10,8), salida S(10,8) | Redondeo half-up y saturación |
+| Formatos de punto fijo (frecuencia) | Entrada S(8,6), H[k] y twiddles S(10,8), salida S(10,8) | Redondeo half-up y saturación en cada etapa |
+| Formatos de punto fijo (tiempo) | Entrada S(8,6), h[n] S(8,7), acumulador S(19,13), salida S(10,8) | Redondeo half-up y saturación a la salida |
 | Síntesis | Yosys + OpenSTA, SKY130 HD | Ver [Paralelización y PPA](Paralelizacion-PPA) |
 
 ## Entradas y salidas
