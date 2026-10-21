@@ -40,19 +40,64 @@ Con la misma normalización en los dos filtros, sus salidas son directamente com
 
 | Versión | Responsable | Ubicación |
 |---|---|---|
-| Referencia float | Giovanni | Convolución lineal (`np.convolve`) con los taps de `Golden_model/frec_float/` |
+| Golden model float | Giovanni | `Golden_model/tiempo_float/` |
 | Golden model FXP | Brian | `Golden_model/tiempo_pf/tiempo_pf.py` |
 | RTL | Brian y Giovanni | — |
 
-### Etapas de la arquitectura
-1. Registro de desplazamiento de 8 muestras.
-2. Multiplicación muestra × coeficiente (versión plegada: se suma x[n−k] + x[n−7+k] antes de multiplicar, 4 multiplicadores por componente).
-3. Árbol de suma.
-4. Ajuste de formato a la salida (redondeo half-up y saturación a S(10,8)).
+### Arquitectura
+
+![Sistema y verificación](https://github.com/GarciaBigi/Complex_Digital_Filter/wiki/images/ft_sistema.png)
+
+El mismo filtro se implementa tres veces (float, punto fijo y RTL). El RTL se compara bit a bit con el modelo en punto fijo, y el punto fijo con el float.
+
+![Datapath del FIR](https://github.com/GarciaBigi/Complex_Digital_Filter/wiki/images/ft_datapath.png)
+
+Datapath del FIR en forma directa, con una muestra por ciclo:
+
+| Etapa | Implementación |
+|---|---|
+| Registro de entrada y línea de retardo | Registro de entrada + 7 registros: x[n] … x[n−7]. Se desplazan con `ce = valid_in` |
+| Productos | 8 multiplicaciones por componente (I y Q): 16 multiplicadores reales |
+| Árbol de sumas | 3 niveles, +1 bit por nivel |
+| Ajuste de formato | Redondeo half-up y saturación a S(10,8) |
+| Registro de salida | `valid_out` acompaña al dato: 2 ciclos de latencia |
+| Camino crítico | 1 multiplicación + 3 sumas + redondeo y saturación |
+
+Como h es simétrico, existe una variante plegada que suma x[n−k] + x[n−7+k] antes de multiplicar y usa 4 multiplicadores por componente.
 
 ## Versiones de desempeño
 
 Ver [Paralelización y PPA](Paralelizacion-PPA): versión secuencial (referencia), pipeline y forma transpuesta/sistólica.
+
+## Punto flotante
+
+Modelo de referencia en doble precisión (`Golden_model/tiempo_float/`). Implementa el FIR en forma directa muestra por muestra (línea de retardo, productos y suma), igual que el hardware, y lo verifica contra `np.convolve`.
+
+Los coeficientes se calculan con la fórmula cerrada del RRC sobre t = (k − 3.5)/2 períodos de símbolo y se normalizan con max|H[k]| = 1 (FFT de 16 puntos). Son idénticos a los del filtro en frecuencia (diferencia 0).
+
+### Señales de prueba
+
+| Señal | Descripción |
+|---|---|
+| `impulso_i`, `impulso_q` | Un impulso en I y uno en Q |
+| `escalon` | 32 símbolos 1+j (continua) |
+| `peor_caso` | Símbolos con el signo de los coeficientes de una fase: lleva la salida a ± la cota |
+| `qpsk_s1`, `qpsk_s2`, `qpsk_s3` | 2048 símbolos QPSK al azar (semillas 1, 2 y 3) |
+
+Todas se sobremuestrean por 2 con ceros intercalados, y se agregan 7 ceros al final para incluir la cola del filtro.
+
+### Resultados
+
+| Verificación | Resultado |
+|---|---|
+| FIR muestra a muestra vs `np.convolve` | Error máximo 1.6e-16 en las 7 señales |
+| Respuesta al impulso (I y Q) | Igual a h[k] |
+| Cota de salida por componente (mayor suma de \|h\| de una fase) | 0.6479; `peor_caso` alcanza +0.6479 y −0.6479 |
+| Máximo por componente en QPSK al azar | 0.6479 (dentro de la cota) |
+| Respuesta en Rs/2 | −3.01 dB |
+| Máximo en la banda de rechazo (\|f\| ≥ 0.75·Rs) | −22.2 dB |
+
+La cota de 0.6479 es la que fija la salida S(10,8) del modelo en punto fijo (1 bit entero alcanza).
 
 ## Punto fijo
 
@@ -79,7 +124,7 @@ Notación S(NB, NBF): NB bits totales con signo, NBF bits fraccionarios.
 
 Como productos y suma son exactos, el orden de la suma no cambia el resultado: los mismos vectores sirven para una implementación serie, paralela, plegada o transpuesta.
 
-## Resultados
+## Resultados en punto fijo
 
 ### Punto fijo vs punto flotante
 

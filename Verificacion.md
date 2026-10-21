@@ -58,6 +58,7 @@ Golden model float ──► Golden model FXP ──► RTL ──► Comparaci�
 | Frecuencia FXP vs float | 6 datasets | SQNR 39.7 – 68.0 dB, error ≤ 2.08 LSB, 0 overflows |
 | Tests del golden FXP | — | 6/6 |
 | Vectores FXP regenerados vs repositorio | 6 datasets + ROM | 74/74 archivos idénticos |
+| Tiempo float vs `np.convolve` | 7 señales | Error máximo 1.6e-16; impulso igual a h[k]; peor caso alcanza la cota 0.6479 |
 | Tiempo FXP vs float | 6 datasets | SNR 64.7 – 68.2 dB, error ≤ 0.14 LSB, sin saturación |
 | Tiempo FXP: respuesta al impulso | impulse | Bit a bit igual a los coeficientes cuantizados |
 | Tiempo FXP vs frecuencia FXP | 6 datasets | Diferencia ≤ 1 LSB |
