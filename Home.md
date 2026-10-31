@@ -34,9 +34,10 @@ Diseñar, verificar y optimizar ambas arquitecturas, comparando punto flotante c
 │   ├── tiempo_float/   # Golden float del filtro en el tiempo
 │   └── tiempo_pf/      # Golden en punto fijo del filtro en el tiempo + vectors/
 ├── RTL/
-│   └── frec/           # RTL del filtro en frecuencia
-│       ├── src/           # módulos (ols_buffer, spec_mult)
-│       ├── tb/            # testbenches
-│       └── sim/           # run.sh (simulación) y synth.sh (Yosys)
+│   ├── frec/           # RTL del filtro en frecuencia
+│   │   ├── src/           # ols_buffer, butterfly, fft_stage, fft16, spec_mult, ols_output, freq_filter (top)
+│   │   ├── tb/            # testbenches
+│   │   └── sim/           # run.sh (simulación) y synth.sh (Yosys)
+│   └── tiempo/         # RTL del filtro en el tiempo (fir_serial)
 └── README.md
 ```

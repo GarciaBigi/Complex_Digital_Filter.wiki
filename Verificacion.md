@@ -38,6 +38,7 @@ Golden model float ──► Golden model FXP ──► RTL ──► Comparaci�
 | Alternante | Secuencia +1 / −1 | Máxima frecuencia de símbolo | ✔ | `alternating` |
 | Impulso | Un símbolo seguido de ceros | Verificar los coeficientes | ✔ | `impulse` |
 | Amplitud máxima | Signos alineados con los de h (suma constructiva máxima) | Desbordamiento y saturación | — | `worst_case` |
+| Estrés | 512 muestras aleatorias sin sobremuestreo (no QPSK) | Redondeo en todas las mariposas de la FFT | — | `stress` (filtro en frecuencia) |
 | Largo no múltiplo de 8 | 203 símbolos | Relleno del último bloque | ✔ | — |
 
 ## Criterios de aceptación
@@ -63,6 +64,9 @@ Golden model float ──► Golden model FXP ──► RTL ──► Comparaci�
 | Tiempo FXP: respuesta al impulso | impulse | Bit a bit igual a los coeficientes cuantizados |
 | Tiempo FXP vs frecuencia FXP | 6 datasets | Diferencia ≤ 1 LSB |
 | RTL `ols_buffer` vs golden FXP (`blk_in.hex`) | 6 datasets + 2 con huecos + rampa | 10/10 PASS, bit a bit |
+| RTL `fft16` (FFT) vs golden FXP (`fft_st1..4.hex`) | 6 datasets + `stress` | 7/7 PASS, bit a bit en cada etapa |
 | RTL `spec_mult` vs golden FXP (`spec_mult.hex`) | 6 datasets | 6/6 PASS, 6144 bins, bit a bit |
+| RTL `fft16` (IFFT) vs golden FXP (`ifft_st1..4.hex`) | 6 datasets + `stress` | 7/7 PASS, bit a bit en cada etapa |
+| RTL `freq_filter` (filtro completo) vs golden FXP (`y_out.hex`) | 6 datasets + `stress` + 2 con huecos | 9/9 PASS, bit a bit |
 
 Detalle en [Filtro en el tiempo](Filtro-Tiempo), [Filtro en la frecuencia](Filtro-Frecuencia) y [Float vs FXP](Float-vs-FXP).

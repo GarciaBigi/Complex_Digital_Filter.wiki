@@ -251,14 +251,30 @@ Implementación en SystemVerilog (compatible con Yosys 0.9), verificada bit a bi
 
 ```
 RTL/frec/
-├── src/    módulos sintetizables
-├── tb/     testbenches
+├── src/    butterfly, fft_stage, fft16, ols_buffer, spec_mult, ols_output, freq_filter (top)
+├── tb/     tb_ols_buffer, tb_fft16, tb_spec_mult, tb_freq_filter
 └── sim/    run.sh (simulación de todos los módulos) y synth.sh (esquemáticos y estadísticas con Yosys)
 ```
 
-### Interfaz entre módulos
+### Arquitectura
 
-Todos los módulos comparten la misma convención, de modo que la salida de uno se conecta directamente a la entrada del siguiente:
+```
+x[n] → ols_buffer → fft16 → spec_mult → fft16 (IFFT) → ols_output → y[n]
+S(8,6)  16 × S(8,6)  S(14,8)   S(14,8)      S(14,8)      8 × S(10,8)   S(10,8)
+```
+
+| Módulo | Autor | Función | Latencia |
+| --- | --- | --- | --- |
+| `ols_buffer` | Luka | Armado de bloque: 8 muestras anteriores + 8 nuevas | 1 ciclo |
+| `fft16` | Ian | FFT de 16 puntos: reordenamiento bit-reverso + 4 etapas de 8 mariposas | 4 ciclos |
+| `spec_mult` | Luka | Multiplicación espectral Y[k] = X[k]·H[k], 16 multiplicadores complejos | 1 ciclo |
+| `fft16` (`INVERSE = 1`) | Ian | IFFT de 16 puntos: twiddle conjugado y ÷2 por etapa | 4 ciclos |
+| `ols_output` | Ian | Descarte de las primeras 8 muestras y salida en serie | 1 ciclo |
+| `freq_filter` | Ian | Top: conecta los cinco bloques | **11 ciclos** |
+
+La latencia se mide desde la muestra que completa un bloque hasta la primera muestra de salida de ese bloque. El núcleo FFT → producto → IFFT procesa **un bloque por ciclo**; la entrada y la salida son de una muestra por ciclo.
+
+### Interfaz entre módulos
 
 | Señal | Descripción |
 | --- | --- |
@@ -266,17 +282,7 @@ Todos los módulos comparten la misma convención, de modo que la salida de uno 
 | `in_valid` / `out_valid` | Indica que el bus de datos tiene un valor válido en ese ciclo |
 | Bus de datos | Palabras complejas `{im, re}`, mismo formato que los `.hex`. En los buses de bloque, el elemento k ocupa `[k*W +: W]` |
 
-El control queda distribuido en las señales `valid`: cada etapa entrega su `out_valid` como `in_valid` de la siguiente.
-
-### Módulos
-
-| Módulo | Función |
-| --- | --- |
-| `ols_buffer` | Armado de bloque: 8 muestras anteriores + 8 nuevas |
-| FFT 16 | 4 etapas radix-2 |
-| `spec_mult` | Multiplicación espectral Y[k] = X[k]·H[k] |
-| IFFT 16 | 4 etapas radix-2, ÷2 por etapa |
-| Selección | Últimas 8 de 16 y salida en serie |
+El control queda distribuido en las señales `valid`: cada etapa entrega su `out_valid` como `in_valid` de la siguiente. Todos los registros de datos cargan solo con su `valid`, lo que permite convertir esos enables en clock gating.
 
 ### `ols_buffer`: armado de bloque
 
@@ -291,8 +297,20 @@ bloque b = [ x[8b−8] … x[8b−1] | x[8b] … x[8b+7] ]      (muestras previa
 | Almacenamiento | Dos bancos de 8 registros: `nuevo` (bloque en curso) y `viejo` (bloque anterior) |
 | Escritura | Cada muestra se escribe en `nuevo[cnt]`: un solo registro conmuta por muestra, en lugar de los 16 de un registro de desplazamiento |
 | Fin de bloque | Con la octava muestra (`cnt = 7`) se arma el bloque y `nuevo` pasa a `viejo`. La octava muestra se toma directamente de la entrada, porque se escribe en `nuevo[7]` en ese mismo flanco |
-| Latencia | 1 ciclo desde la octava muestra hasta `blk_valid` |
 | Tasa | Un bloque cada 8 muestras válidas; los ciclos sin muestra (`s_valid = 0`) no avanzan el armado |
+
+### `fft16`: FFT e IFFT de 16 puntos
+
+Radix-2 de decimación en tiempo, totalmente paralela. Un mismo módulo implementa la FFT y la IFFT según el parámetro `INVERSE`.
+
+| Elemento | Implementación |
+| --- | --- |
+| Reordenamiento | Bit-reverso a la entrada, solo cableado |
+| `butterfly` | a' = a + W·b, b' = a − W·b. Producto a ancho completo y un solo redondeo half-up con saturación por salida |
+| Twiddles | Constantes calculadas en la elaboración y cuantizadas a S(10,8) (mismos valores que `twiddle.hex`). En las etapas 1 y 2 valen 1 y −j y la síntesis no usa multiplicadores |
+| `fft_stage` | 8 mariposas en paralelo + registro de pipeline |
+| FFT | Sin escalado: S(8,6) → S(11,8) → S(12,8) → S(13,8) → S(14,8), un bit entero más por etapa |
+| IFFT | Twiddle conjugado y ÷2 por etapa (1/16 en total), S(14,8) en todas las etapas. El ÷2 es correr el punto un bit: no agrega lógica |
 
 ### `spec_mult`: multiplicación espectral
 
@@ -305,28 +323,44 @@ Procesa los 16 bins de un bloque en un ciclo con 16 multiplicadores complejos en
 | Producto | A ancho completo (25 bits, 16 fraccionarios): `re = x_re·h_re − x_im·h_im`, `im = x_re·h_im + x_im·h_re` |
 | Redondeo | Half-up, una sola vez: `(p + 2⁷) >>> 8` |
 | Saturación | A S(14,8) |
-| Salida | Registrada, con enable `in_valid` (1 ciclo de latencia) |
 
 Ejemplo (bloque 0, bin 1, `random_a`): X = (−874, −362), H = (50, −250) → p_re = −134 200, p_im = 200 400 → Y = (−524, 783), igual al golden.
 
+### `ols_output`: descarte y salida en serie
+
+Toma las muestras 8 a 15 del bloque de la IFFT (las 0 a 7 tienen aliasing circular y se descartan) y las entrega de a una por ciclo en S(10,8). Como los bits fraccionarios no cambian, el paso de S(14,8) a S(10,8) es solo saturación, que con las cotas del golden nunca se activa. La primera muestra sale en el ciclo siguiente a la llegada del bloque y las otras 7 quedan en un registro de desplazamiento, que se vacía antes de que llegue el bloque siguiente (como mínimo 8 ciclos después).
+
 ### Verificación
 
-| Módulo | Entrada | Salida esperada | Pruebas | Resultado |
+| Testbench | Módulo | Entrada → salida esperada | Pruebas | Resultado |
 | --- | --- | --- | --- | --- |
-| `ols_buffer` | `x_in.hex` | `blk_in.hex` | 6 datasets continuos, 2 con ciclos sin muestra, rampa continua y con huecos | 10/10 PASS, 64/64 bloques en cada una |
-| `spec_mult` | `fft_st4.hex` | `spec_mult.hex` | 6 datasets | 6/6 PASS, 6144 bins sin error |
+| `tb_ols_buffer` | `ols_buffer` | `x_in.hex` → `blk_in.hex` | 6 datasets, 2 con huecos, rampa continua y con huecos | 10/10 PASS |
+| `tb_fft16` | `fft16` (FFT) | `blk_in.hex` → `fft_st1..4.hex`, etapa por etapa | 6 datasets + `stress` | 7/7 PASS |
+| `tb_spec_mult` | `spec_mult` | `fft_st4.hex` → `spec_mult.hex` | 6 datasets | 6/6 PASS |
+| `tb_fft16` (`INVERSE = 1`) | `fft16` (IFFT) | `spec_mult.hex` → `ifft_st1..4.hex`, etapa por etapa | 6 datasets + `stress` | 7/7 PASS |
+| `tb_freq_filter` | `freq_filter` | `x_in.hex` → `y_out.hex` | 6 datasets, `stress`, 2 con huecos | 9/9 PASS |
 
-La prueba con rampa (todas las muestras distintas y no nulas) complementa los datasets del golden: con upsampling por 2, todas las muestras impares de los datasets QPSK valen cero, por lo que un error que afecte solo a esas posiciones no se detecta con ellos.
+Dos pruebas complementan los datasets QPSK del golden, que tienen ceros en todas las muestras impares por el upsampling:
 
-También se simularon con los mismos testbenches los circuitos generados por Yosys 0.9 (`prep`), con el mismo resultado.
+- **Rampa** (`tb_ols_buffer`): todas las muestras distintas y no nulas, para detectar errores que solo afectan a las posiciones impares.
+- **`stress`** (FFT, IFFT y filtro completo): 512 muestras aleatorias sin sobremuestreo. Con QPSK sobremuestreada ninguna etapa de la FFT descarta bits distintos de cero; con `stress` redondean todas las mariposas.
 
-### Síntesis (Xilinx 7-series, `synth_xilinx`)
+En la FFT y la IFFT, los 64 bloques de cada dataset se mandan seguidos, uno por ciclo, para verificar el pipeline a máximo throughput.
 
-| Módulo | Yosys | Flip-flops | DSP48 | LUTs | Camino más largo |
+El circuito del filtro completo generado por Yosys 0.9 (`prep`) se simuló con `tb_freq_filter`, con el mismo resultado (9/9 PASS).
+
+### Síntesis (Yosys 0.44, Xilinx 7-series, `synth_xilinx`)
+
+| Módulo | Flip-flops | DSP48 | LUTs | CARRY4 | Camino más largo |
 | --- | --- | --- | --- | --- | --- |
-| `ols_buffer` | 0.44 | 372 | 0 | 8 | 13 |
-| `ols_buffer` | 0.9 | 500 | 0 | 1001 | 17 |
-| `spec_mult` | 0.44 | 449 | 64 | 1472 | 15 |
-| `spec_mult` | 0.9 | 449 | 0 | 6938 | 35 |
+| `ols_buffer` | 372 | 0 | 8 | 1 | 13 |
+| `fft16` (FFT) | 1604 | 34 | 4180 | 1065 | 7 |
+| `spec_mult` | 449 | 64 | 1472 | 256 | 15 |
+| `fft16` (IFFT) | 1796 | 34 | 6903 | 1184 | 7 |
+| **`freq_filter` (completo)** | **4385** | **132** | **12 855** | **2539** | **8** |
 
-Las diferencias entre versiones se deben a la herramienta: Yosys 0.9 no infiere bloques DSP48 (implementa los 64 multiplicadores con LUTs y cadenas de acarreo), no fusiona los registros duplicados de `ols_buffer` (`blk[8..15]` y `viejo[0..7]` cargan siempre el mismo valor) e implementa los enables y la polaridad del reset con LUTs.
+- La FFT y la IFFT usan 34 DSP48 cada una: solo las etapas 3 y 4 tienen twiddles que requieren multiplicadores.
+- `spec_mult` concentra casi la mitad de los DSP48 del filtro (64 de 132): un multiplicador por cada producto real.
+- La mayor parte de los flip-flops son los registros de pipeline entre etapas, que transportan bloques completos de 16 valores complejos.
+
+Con Yosys 0.9 los resultados son mayores, por limitaciones de la herramienta: no infiere DSP48 (`spec_mult` pasa a 0 DSP48 y 6938 LUTs, con un camino de 35 niveles) ni fusiona los registros duplicados de `ols_buffer` (500 flip-flops en lugar de 372).
