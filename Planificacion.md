@@ -29,22 +29,15 @@ Cronograma del proyecto con la distribución de tareas y el aporte individual de
 | 3.4 Síntesis y Low Power (Power/Área) | Luka |
 | 3.5 Documentación | Todos |
 
-## Seguimiento
+## Entregables por tarea
 
-| Tarea | Responsable | Estado | Entregable |
-|---|---|---|---|
-| 1.1 Diagrama de bloques | Todos | 🟡 En curso | Sistema completo y detalle de frecuencia en [Arquitectura](Arquitectura) |
-| 1.2 Tiempo Float | Giovanni | ⬜ Sin entregas en el repo | |
-| 1.3 Tiempo FXP | Brian | ⬜ Sin entregas en el repo | |
-| 1.4 Frecuencia Float | Luka | ✔ Terminado | `Golden_model/frec_float/` |
-| 1.5 Frecuencia FXP | Ian | ✔ Terminado | `Golden_model/frec_pf/` |
-| 2.1 Grupo Tiempo (RTL) | Brian y Giovanni | ⬜ Pendiente | |
-| 2.2 Grupo Frecuencia (RTL) | Luka e Ian | ⬜ Pendiente | |
-| 3.1 – 3.5 | Varios | ⬜ Pendiente | |
-
-**Tareas del enunciado sin responsable en el Gantt:**
-
-- Interfaz serie (requisito R6).
-- Comparación tiempo vs frecuencia y verificación de correspondencia entre las dos versiones.
-
-> Agregar las fechas de inicio y fin reales de cada tarea para que el seguimiento muestre los desvíos.
+| Tarea | Responsable | Entregable en el repositorio |
+|---|---|---|
+| 1.2 Tiempo Float | Giovanni | `Golden_model/tiempo_float/` |
+| 1.3 Tiempo FXP | Brian | `Golden_model/tiempo_pf/` |
+| 1.4 Frecuencia Float | Luka | `Golden_model/frec_float/` |
+| 1.5 Frecuencia FXP | Ian | `Golden_model/frec_pf/` |
+| 2.1 Grupo Tiempo (RTL) | Brian y Giovanni | `RTL/tiempo/`: `fir_serial` y su testbench |
+| 2.2 Grupo Frecuencia (RTL) | Luka | `RTL/frec/`: `ols_buffer`, `spec_mult` y sus testbenches |
+| 2.2 Grupo Frecuencia (RTL) | Ian | `RTL/frec/`: `butterfly`, `fft_stage`, `fft16`, `ols_output`, `freq_filter` y sus testbenches |
+| 3.4 Síntesis y Low Power | Luka | `RTL/frec/sim/ppa.sh`, `tb_power_freq_filter` y resultados en [Paralelización y PPA](Paralelizacion-PPA) |

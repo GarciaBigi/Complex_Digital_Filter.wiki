@@ -36,8 +36,11 @@ Diseñar, verificar y optimizar ambas arquitecturas, comparando punto flotante c
 ├── RTL/
 │   ├── frec/           # RTL del filtro en frecuencia
 │   │   ├── src/           # ols_buffer, butterfly, fft_stage, fft16, spec_mult, ols_output, freq_filter (top)
-│   │   ├── tb/            # testbenches
-│   │   └── sim/           # run.sh (simulación) y synth.sh (Yosys)
-│   └── tiempo/         # RTL del filtro en el tiempo (fir_serial)
+│   │   ├── tb/            # testbenches (uno por módulo + tb_power_freq_filter para potencia)
+│   │   └── sim/           # run.sh (simulación), synth.sh (Yosys) y ppa.sh (área, timing y potencia en SKY130)
+│   └── tiempo/         # RTL del filtro en el tiempo
+│       ├── src/           # fir_serial
+│       ├── tb/            # tb_fir_serial
+│       └── sim/           # run.sh
 └── README.md
 ```

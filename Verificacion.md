@@ -7,7 +7,8 @@
 | Golden models | Python 3 con numpy y matplotlib; punto fijo con fxpmath 0.4.10 |
 | Tests del golden FXP | `Golden_model/frec_pf/python_math/test_math.py` (6 tests) |
 | Simulación RTL | Icarus Verilog (`iverilog -g2012`, `vvp`), GTKWave |
-| Síntesis | Yosys (`synth_xilinx`) |
+| Síntesis | Yosys: `synth_xilinx` (estadísticas FPGA) y SKY130 HD (ASIC) |
+| Timing y potencia | OpenSTA, con la actividad de la simulación del netlist |
 
 ## Flujo de verificación
 
@@ -68,5 +69,7 @@ Golden model float ──► Golden model FXP ──► RTL ──► Comparaci�
 | RTL `spec_mult` vs golden FXP (`spec_mult.hex`) | 6 datasets | 6/6 PASS, 6144 bins, bit a bit |
 | RTL `fft16` (IFFT) vs golden FXP (`ifft_st1..4.hex`) | 6 datasets + `stress` | 7/7 PASS, bit a bit en cada etapa |
 | RTL `freq_filter` (filtro completo) vs golden FXP (`y_out.hex`) | 6 datasets + `stress` + 2 con huecos | 9/9 PASS, bit a bit |
+| Netlist SKY130 de `freq_filter` (simulación gate level) vs golden FXP | `random_a`, con 100, 50, 25 y 10 % de ciclos con muestra | 512/512 muestras bit a bit en cada caso |
+| RTL `fir_serial` (filtro en el tiempo) vs golden FXP (`y_out.hex`) | 6 datasets, continuos y con huecos | 12/12 PASS, bit a bit |
 
 Detalle en [Filtro en el tiempo](Filtro-Tiempo), [Filtro en la frecuencia](Filtro-Frecuencia) y [Float vs FXP](Float-vs-FXP).

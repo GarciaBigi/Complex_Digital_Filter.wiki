@@ -42,7 +42,7 @@ Con la misma normalización en los dos filtros, sus salidas son directamente com
 |---|---|---|
 | Golden model float | Giovanni | `Golden_model/tiempo_float/` |
 | Golden model FXP | Brian | `Golden_model/tiempo_pf/tiempo_pf.py` |
-| RTL | Brian y Giovanni | — |
+| RTL | Brian y Giovanni | `RTL/tiempo/src/fir_serial.sv` |
 
 ### Arquitectura
 
@@ -62,6 +62,8 @@ Datapath del FIR en forma directa, con una muestra por ciclo:
 | Ajuste de formato | Redondeo half-up y saturación a S(10,8) |
 | Registro de salida | `valid_out` acompaña al dato: 2 ciclos de latencia |
 | Camino crítico | 1 multiplicación + 3 sumas + redondeo y saturación |
+
+El RTL (`fir_serial`) implementa este datapath con los taps como constantes (1, −10, 10, 62, 62, 10, −10, 1 en S(8,7)) y la misma interfaz `s_valid`/`s_data` → `m_valid`/`m_data` que el filtro en frecuencia, con palabras `{im, re}`. Su testbench (`tb_fir_serial`) compara la salida bit a bit con `tiempo_pf/vectors/<dataset>/y_out.hex` en los 6 datasets, con una muestra por ciclo y con ciclos sin muestra: **12/12 pruebas sin errores**.
 
 Como h es simétrico, existe una variante plegada que suma x[n−k] + x[n−7+k] antes de multiplicar y usa 4 multiplicadores por componente.
 
