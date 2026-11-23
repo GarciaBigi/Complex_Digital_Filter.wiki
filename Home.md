@@ -15,7 +15,6 @@ Diseñar, verificar y optimizar ambas arquitecturas, comparando punto flotante c
 | [Filtro en el tiempo (FIR RRC)](Filtro-Tiempo) | Diseño del FIR de 8 taps |
 | [Filtro en la frecuencia (bloques)](Filtro-Frecuencia) | FFT, multiplicación espectral e IFFT con 50 % de superposición |
 | [Punto flotante vs punto fijo](Float-vs-FXP) | Metodología y resultados de la comparación |
-| [Interfaz serie](Interfaz-Serie) | Protocolo y verificación de correspondencia de resultados |
 | [Paralelización y optimización PPA](Paralelizacion-PPA) | Estrategias y resultados de desempeño, área y potencia |
 | [Verificación y pruebas](Verificacion) | Conjuntos de datos y criterios de aceptación |
 | [Planificación (Gantt)](Planificacion) | Cronograma y aporte individual |

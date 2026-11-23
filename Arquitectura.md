@@ -50,7 +50,7 @@ El diagrama con los formatos de punto fijo de cada etapa está en [Filtro en la 
 Símbolos QPSK (±1 ± j) con semilla fija, sobremuestreados por Ts = 2 (un cero entre símbolos). En hardware, los estímulos llegan por la interfaz serie.
 
 ### 2. Interfaz serie (RX)
-Recibe las muestras de entrada y las entrega a los filtros. Detalle en [Interfaz serie](Interfaz-Serie).
+Recibe las muestras de entrada y las entrega a los filtros.
 
 ### 3. Filtro en el dominio del tiempo
 FIR de 8 taps con coeficientes RRC (roll-off 50 %): línea de retardo, multiplicadores por coeficiente, árbol de suma y ajuste de formato (redondeo y saturación). Como h es simétrico, la versión plegada usa 4 multiplicadores por componente en lugar de 8. Detalle en [Filtro en el tiempo](Filtro-Tiempo).
